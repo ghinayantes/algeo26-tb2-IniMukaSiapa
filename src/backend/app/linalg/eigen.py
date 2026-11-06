@@ -1,4 +1,6 @@
 import numpy as np
+import time
+import numpy as np
 
 def eigen(B, eps_abs=1e-9, eps_rel=1e-9, max_sweeps=50):
     if (B.shape[0] != B.shape[1]):
@@ -52,8 +54,5 @@ def eigen(B, eps_abs=1e-9, eps_rel=1e-9, max_sweeps=50):
                 Q[:,p] = c*qp-s*qq
                 Q[:,q] = s*qp+c*qq
 
-        lam = np.diag(D).copy()
-        return lam, Q
-
-
-    
+    lam = np.diag(D).copy()
+    return lam, Q
