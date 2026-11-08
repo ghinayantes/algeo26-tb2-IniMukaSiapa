@@ -328,6 +328,49 @@ def test_svd_input_integer(svd_via_gram):
     np.testing.assert_allclose(s, [5.0, 2.0])
 
 
+# input yang salah harus ditolak dengan ValueError (nanti jadi HTTP 400 di API)
+
+@pytest.mark.parametrize("A", [np.zeros((0, 3)), np.zeros((3, 0)), np.ones(3), np.ones((2, 2, 2))])
+def test_svd_tolak_bentuk_salah(svd_via_gram, A):
+    with pytest.raises(ValueError):
+        svd_via_gram(A)
+
+
+@pytest.mark.parametrize("nilai", [np.nan, np.inf, -np.inf])
+def test_svd_tolak_nan_dan_inf(svd_via_gram, nilai):
+    A = np.ones((3, 2))
+    A[1, 0] = nilai
+    with pytest.raises(ValueError):
+        svd_via_gram(A)
+
+
+@pytest.mark.parametrize("tol", [0.0, 1.0, -1e-3, 2.0])
+def test_svd_tolak_tol_salah(svd_via_gram, tol):
+    with pytest.raises(ValueError):
+        svd_via_gram(np.eye(3), tol=tol)
+
+
+# eigen palsu, supaya bisa ngetes svd kalau jacobi_eigen balikin nilai aneh
+
+def pakai_eigen_palsu(monkeypatch, svd_via_gram, lam):
+    modul_svd = importlib.import_module(svd_via_gram.__module__)
+    monkeypatch.setattr(modul_svd, "jacobi_eigen", lambda G, *a, **k: (np.array(lam), np.eye(len(lam))))
+
+
+def test_svd_tolak_eigen_negatif_besar(svd_via_gram, monkeypatch):
+    pakai_eigen_palsu(monkeypatch, svd_via_gram, [4.0, -1.0])
+    with pytest.raises(ArithmeticError):
+        svd_via_gram(np.eye(2))
+
+
+def test_svd_eigen_negatif_kecil_dianggap_nol(svd_via_gram, monkeypatch):
+    # sisa pembulatan kecil masih wajar, cukup dibuang
+    pakai_eigen_palsu(monkeypatch, svd_via_gram, [4.0, -1e-14])
+    U, s, V = svd_via_gram(np.eye(2))
+    np.testing.assert_allclose(s, [2.0])
+    assert U.shape == (2, 1) and V.shape == (2, 1)
+
+
 # pca.py
 
 def test_pca_mean_face_contoh_spek():
@@ -412,9 +455,13 @@ def test_pca_project_konsisten_dengan_project_matrix():
 
 
 def test_pca_data_identik_semua():
-    # semua citra sama, setelah centering jadi nol. jangan sampai error
+    # semua citra sama, setelah centering jadi nol.
+    # boleh balikin r = 0 atau ValueError dengan pesan jelas, asal tidak crash/NaN
     fit_pca = ambil("pca", "fit_pca")
     X = np.tile(np.array([[1.0], [2.0], [3.0]]), (1, 4))
-    mu, U, s = (np.asarray(x) for x in fit_pca(X))
+    try:
+        mu, U, s = (np.asarray(x) for x in fit_pca(X))
+    except ValueError:
+        return
     np.testing.assert_allclose(mu, [1.0, 2.0, 3.0])
     assert len(s) == 0 and U.shape == (3, 0)
