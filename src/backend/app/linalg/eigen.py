@@ -14,7 +14,7 @@ def jacobi_eigen(B, eps_abs=1e-10, eps_rel=1e-10, max_sweeps=100):
     norm_b = np.sqrt(np.sum(B**2))
 
     def off(matrix):
-       return np.sqrt(np.sum(matrix**2) - np.sum(np.diag(matrix)**2))
+       return np.sqrt(2 * np.sum(np.tril(matrix, -1)**2))
 
     for sweep in range(max_sweeps):
         current_off = off(D)
@@ -25,7 +25,7 @@ def jacobi_eigen(B, eps_abs=1e-10, eps_rel=1e-10, max_sweeps=100):
         for p in range (n-1):
             for q in range (p+1, n):
                 apq = D[p, q]
-                if abs(apq) < 1e-15:
+                if abs(apq) < 1e-15*norm_b:
                     continue
 
                 theta = (D[q,q] - D[p,p])/(2*apq)
