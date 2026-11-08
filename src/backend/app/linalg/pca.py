@@ -1,6 +1,6 @@
 import numpy as np
 
-from linalg.svd import svd_via_gram   # Orang 2: sesuaikan nama/signature
+from .svd import svd_via_gram
 
 
 def mean_face(X: np.ndarray) -> np.ndarray:
