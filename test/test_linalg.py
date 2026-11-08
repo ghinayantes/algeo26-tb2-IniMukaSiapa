@@ -189,6 +189,24 @@ def test_eigen_tolak_tidak_simetris(jacobi_eigen):
         jacobi_eigen(np.array([[1.0, 2.0], [0.0, 1.0]]))
 
 
+def test_eigen_tolak_input_1d(jacobi_eigen):
+    with pytest.raises(ValueError):
+        jacobi_eigen(np.ones(3))
+
+
+def test_eigen_tidak_konvergen(jacobi_eigen):
+    # sapuan sengaja dibatasi 1, harusnya error, bukan diam-diam balikin hasil salah
+    M = np.random.default_rng(0).normal(size=(30, 30))
+    with pytest.raises(ArithmeticError):
+        jacobi_eigen((M + M.T) / 2, max_sweeps=1)
+
+
+def test_eigen_konvergen_di_sapuan_terakhir(jacobi_eigen):
+    # matriks yang sudah diagonal langsung selesai, max_sweeps=1 tidak boleh error
+    lam, _ = jacobi_eigen(np.diag([1.0, 2.0]), max_sweeps=1)
+    np.testing.assert_allclose(np.sort(lam), [1.0, 2.0])
+
+
 # svd.py
 
 @pytest.fixture
