@@ -1,8 +1,9 @@
+import io
 from pathlib import Path
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 
-from config import IMG_H, IMG_W, PIXEL_SCALE, ALLOWED_EXT
+from .config import IMG_H, IMG_W, PIXEL_SCALE, ALLOWED_EXT
 
 
 class ImageLoadError(ValueError):
