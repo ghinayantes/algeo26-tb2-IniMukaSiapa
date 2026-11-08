@@ -3,13 +3,14 @@ import time
 import numpy as np
 
 def jacobi_eigen(B, eps_abs=1e-10, eps_rel=1e-10, max_sweeps=100):
+    B = np.asarray(B, dtype=float)
     if (B.shape[0] != B.shape[1]):
         raise ValueError("Matriks harus persegi!")
     if not np.allclose(B, B.T):
         raise ValueError("Matriks harus simetris!")
 
     n = B.shape[0]
-    D = B.copy()
+    D = np.array(B, dtype=float)
     Q = np.eye(n)
     norm_b = np.sqrt(np.sum(B**2))
 
