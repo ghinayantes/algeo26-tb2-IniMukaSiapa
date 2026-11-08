@@ -1,6 +1,4 @@
 import numpy as np
-import time
-import numpy as np
 
 def jacobi_eigen(B, eps_abs=1e-10, eps_rel=1e-10, max_sweeps=100):
     B = np.asarray(B, dtype=float)
