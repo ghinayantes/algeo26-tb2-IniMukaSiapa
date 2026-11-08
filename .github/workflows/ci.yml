@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (tes linalg + API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: src/backend/requirements*.txt
+
+      - name: Install dependensi
+        run: pip install -r src/backend/requirements.txt -r src/backend/requirements-dev.txt
+
+      - name: Cek fungsi eigen/SVD bawaan (dilarang)
+        run: |
+          pola='(np|numpy)\.linalg\.(eig|eigh|eigvals|eigvalsh|svd)\b|from numpy\.linalg import|scipy\.linalg'
+          if grep -rnE "$pola" src/backend/app test; then
+            echo "::error::Ditemukan pemakaian fungsi eigen/SVD bawaan. Wajib pakai implementasi sendiri."
+            exit 1
+          fi
+
+      - name: Cek sintaks Python
+        run: python -m compileall -q src/backend/app test
+
+      - name: Pytest
+        run: pytest -v
+
+  frontend:
+    name: Frontend (lint + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Install dependensi
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build (cek tipe TS + Vite)
+        run: npm run build
