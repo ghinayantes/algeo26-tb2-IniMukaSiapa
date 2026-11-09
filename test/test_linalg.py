@@ -483,3 +483,22 @@ def test_pca_data_identik_semua():
         return
     np.testing.assert_allclose(mu, [1.0, 2.0, 3.0])
     assert len(s) == 0 and U.shape == (3, 0)
+
+
+def test_pca_nearest_contoh_spek():
+    nearest = ambil("pca", "nearest")
+    cq = np.array([2.0, 1.0])
+    Z = np.array([[1.0, 5.0], [1.0, 5.0]])  # c1 = [1, 1], c2 = [5, 5]
+    label, idx, jarak = nearest(cq, Z, ["s1", "s2"])
+    assert (label, idx) == ("s1", 0)
+    np.testing.assert_allclose(jarak, 1.0)
+    # d2 = |[2, 1] - [5, 5]| = 5
+    np.testing.assert_allclose(np.linalg.norm(cq - Z[:, 1]), 5.0)
+
+
+def test_pca_nearest_tie_break_indeks_terkecil():
+    nearest = ambil("pca", "nearest")
+    Z = np.array([[3.0, 1.0, -1.0], [0.0, 0.0, 0.0]])  # indeks 1 dan 2 sama-sama berjarak 1
+    label, idx, jarak = nearest(np.array([0.0, 0.0]), Z, ["a", "b", "c"])
+    assert (label, idx) == ("b", 1)
+    np.testing.assert_allclose(jarak, 1.0)
