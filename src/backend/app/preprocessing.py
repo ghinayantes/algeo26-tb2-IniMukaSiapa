@@ -1,7 +1,7 @@
 import io
 from pathlib import Path
 import numpy as np
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .config import IMG_H, IMG_W, PIXEL_SCALE, ALLOWED_EXT
 
@@ -17,6 +17,8 @@ def load_image(path_or_bytes) -> np.ndarray:
         source = io.BytesIO(source)
     try:
         with Image.open(source) as img:
+            # foto dari HP sering disimpan miring dan baru tegak lewat tag EXIF Orientation
+            img = ImageOps.exif_transpose(img)
             img = img.convert("L")
             img = img.resize((IMG_W, IMG_H))
             arr = np.asarray(img, dtype=np.float64) / PIXEL_SCALE

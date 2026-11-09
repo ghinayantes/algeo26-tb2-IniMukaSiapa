@@ -115,6 +115,65 @@ def test_image_load_error_turunan_value_error():
     assert issubclass(ImageLoadError, ValueError)
 
 
+# orientasi EXIF
+
+def citra_asimetris():
+    # tinggi != lebar dan pola tidak simetris, supaya rotasi yang salah ketahuan
+    rng = np.random.default_rng(42)
+    arr = rng.integers(0, 256, size=(60, 40), dtype=np.uint8)
+    arr[:10, :] = 255  # pita putih di atas
+    return Image.fromarray(arr, mode="L")
+
+
+def dengan_orientasi(img, orientasi):
+    exif = Image.Exif()
+    exif[0x0112] = orientasi  # tag Orientation
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", exif=exif)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("orientasi, transpos", [
+    (2, Image.Transpose.FLIP_LEFT_RIGHT),
+    (3, Image.Transpose.ROTATE_180),
+    (4, Image.Transpose.FLIP_TOP_BOTTOM),
+    (5, Image.Transpose.TRANSPOSE),
+    (6, Image.Transpose.ROTATE_270),
+    (7, Image.Transpose.TRANSVERSE),
+    (8, Image.Transpose.ROTATE_90),
+])
+def test_load_image_ikuti_orientasi_exif(orientasi, transpos):
+    img = citra_asimetris()
+    hasil = load_image(dengan_orientasi(img, orientasi))
+    harapan = load_image(ke_bytes(img.transpose(transpos)))
+    np.testing.assert_array_equal(hasil, harapan)
+
+
+def test_load_image_orientasi_1_tidak_berubah():
+    img = citra_asimetris()
+    np.testing.assert_array_equal(load_image(dengan_orientasi(img, 1)), load_image(ke_bytes(img)))
+
+
+def test_load_image_exif_dari_path_juga_diterapkan(tmp_path):
+    img = citra_asimetris()
+    p = tmp_path / "hp.png"
+    p.write_bytes(dengan_orientasi(img, 6))
+    harapan = load_image(ke_bytes(img.transpose(Image.Transpose.ROTATE_270)))
+    np.testing.assert_array_equal(load_image(p), harapan)
+
+
+def test_load_image_exif_jpeg_berwarna():
+    # kasus nyata: JPEG RGB dari kamera dengan orientasi 6
+    img = citra_asimetris().convert("RGB")
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", exif=exif, quality=100)
+    data = buf.getvalue()
+    tegak = Image.open(io.BytesIO(data)).transpose(Image.Transpose.ROTATE_270)
+    np.testing.assert_array_equal(load_image(data), load_image(ke_bytes(tegak)))
+
+
 # load_dataset
 
 def buat_dataset(root, isi):
