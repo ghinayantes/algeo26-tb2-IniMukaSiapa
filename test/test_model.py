@@ -1,10 +1,10 @@
 from dataclasses import FrozenInstanceError
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from app.model import build_model, recognize
-
+from app.model import build_model, recognize, save_model, load_model, CACHE_FORMAT_VERSION
 
 def data_acak(d=60, per_subjek=3, subjek=4, seed=0):
     rng = np.random.default_rng(seed)
@@ -141,3 +141,26 @@ def test_U_k_bukan_view_dari_U_penuh():
 def test_version_dari_luar():
     X, labels = data_acak()
     assert build_model(X, labels, k=3, version=7).version == 7
+
+def test_save_load_identik(tmp_path):
+    rng = np.random.default_rng(0)
+    X = rng.random((64, 18))
+    labels = [f"s{i//3:02d}" for i in range(18)]
+    m = build_model(X, labels, k=5)
+
+    save_model(m, tmp_path / "m.npz", "fp1")
+    m2 = load_model(tmp_path / "m.npz", "fp1")
+
+    assert m2 is not None
+    for a in ("mu", "U_k", "sigma", "Z"):
+        assert np.array_equal(getattr(m, a), getattr(m2, a))
+    assert m.labels == m2.labels and m.k == m2.k
+    assert m.version == m2.version
+    assert m.build_time_s == m2.build_time_s
+
+def test_cache_basi(tmp_path):
+    X = np.random.default_rng(0).random((64, 18))
+    m = build_model(X, ["a"]*9 + ["b"]*9, k = 5)
+    save_model(m, tmp_path / "m.npz", "fp1")
+    assert load_model(tmp_path / "m.npz", "fp-lain") is None
+    assert load_model(tmp_path / "tidak_ada.npz", "fp1") is None
