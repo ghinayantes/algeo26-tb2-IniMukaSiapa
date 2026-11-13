@@ -168,7 +168,7 @@ def rollback_added(files):
     for f in files:
         Path(f).unlink(missing_ok=True)
     for d in folders:
-        if d.parents == ADDED_DIR:
+        if d.parent == ADDED_DIR:
             try:
                 d.rmdir()
             except OSError:
