@@ -237,6 +237,11 @@ class ModelStore:
         if t is not None:
             t.join(timeout)
 
+    def initialize(self):
+        ds.cleanup_temp()
+        self._reserve()
+        self._launch([], use_cache=True)
+
     def _reserve(self):
         with self._lock:
             if self._state == "training":

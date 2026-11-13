@@ -173,3 +173,9 @@ def rollback_added(files):
                 d.rmdir()
             except OSError:
                 pass
+
+def cleanup_temp():
+    if DATA_DIR.is_dir():
+        for d in DATA_DIR.glob(".upload_*"):
+            shutil.rmtree(d, ignore_errors=True)
+            

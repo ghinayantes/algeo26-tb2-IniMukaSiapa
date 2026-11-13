@@ -272,3 +272,75 @@ def test_k_konfigurasi_tidak_valid(data):
         assert s.status()["state"] == "error" and s.status()["message"]
         with pytest.raises(ModelNotReadyError):
             s.require_model()
+
+def test_pulih_setelah_error(data, monkeypatch):
+    s = ready_store(data)
+    m1, real = s.get_model(), model_mod.build_model
+
+    monkeypatch.setattr(model_mod, "build_model", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("paksa gagal")))
+    s.add_and_update("new", "s09", [("a.png", img_bytes(5))]); s.wait(60)
+    assert s.status()["state"] == "error"
+
+    monkeypatch.setattr(model_mod, "build_model", real)
+    s.add_and_update("new", "s09", [("a.png", img_bytes(5))]); s.wait(60)
+    st = s.status()
+    assert st["state"] == "ready" and st["message"] is None
+    assert st["version"] == m1.version + 1
+    assert st["n_subjects"] == 7
+
+def slow_build(monkeypatch, gate):
+    real = model_mod.build_model
+    monkeypatch.setattr(model_mod, "build_model", lambda *a, **kw: (gate.wait(10), real(*a, **kw))[1])
+
+def test_request_update_serentak_hanya_satu_lolos(data, monkeypatch):
+    s = ready_store(data)
+    gate = threading.Event()
+    slow_build(monkeypatch, gate)
+
+    n, hasil = 8, []
+    barrier = threading.Barrier(n)
+    def go():
+        barrier.wait()
+        try:
+            s.request_update([]); hasil.append("ok")
+        except UpdateInProgressError:
+            hasil.append("409")
+
+    ts = [threading.Thread(target=go) for _ in range(n)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    assert hasil.count("ok") == 1 and hasil.count("409") == n-1
+    gate.set(); s.wait(60)
+    assert s.status()["state"] == "ready"
+
+def test_status_dan_recognize_saat_retrain(data, monkeypatch):
+    s = ready_store(data)
+    x = ds.read_upload(img_bytes(1))[0]
+    gate = threading.Event()
+    slow_build(monkeypatch, gate)
+    s.request_update([])
+
+    stop, errors, versi, states = threading.Event(), [], [], set()
+
+    def poll():
+        while not stop.is_set():
+            try:
+                st = s.status()
+                states.add(st["state"]); versi.append(st["version"])
+                m = s.get_model()
+                assert m is not None
+                assert m.Z.shape[0] == m.k and m.U_k.shape[1] == m.k
+                recognize(m, x)
+            except Exception as e:
+                errors.append(e); return
+
+    ts = [threading.Thread(target=poll) for _ in range(4)]
+    [t.start() for t in ts]
+    threading.Event().wait(0.3)
+    gate.set(); s.wait(60)
+    threading.Event().wait(0.2)
+    stop.set(); [t.join() for t in ts]
+
+    assert errors == []
+    assert "training" in states and "ready" in states
+    assert versi == sorted(versi)
+    assert s.status()["version"] == 2

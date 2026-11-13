@@ -1,6 +1,7 @@
 import io
 import numpy as np
 import pytest
+import os
 
 from PIL import Image
 from app import dataset
@@ -69,3 +70,30 @@ def test_rollback(data):
     dataset.rollback_added(w)
     assert not (data / "added" / "s09").exists()
     assert "s09" not in [s["id"] for s in dataset.list_subjects()]
+
+def test_add_images_gagal_di_tengah(data, monkeypatch):
+    real, n = os.replace, {"c": 0}
+
+    def flaky(a, b):
+        n["c"] += 1
+        if n["c"] == 2:
+            raise OSError("disk penuh")
+        return real(a, b)
+
+    monkeypatch.setattr(dataset.os, "replace", flaky)
+    with pytest.raises(OSError):
+        dataset.add_images("new", "s09", [("a.png", img_bytes(1)), ("b.png", img_bytes(2))])
+    assert not (data / "added" / "s09").exists()
+    assert list(data.glob(".upload_*")) == []
+
+def test_rollback_subjek_lama_tidak_menghapus_data_asli(data):
+    w = dataset.add_images("existing", "s01", [("a.png", img_bytes(1))])
+    dataset.rollback_added(w)
+    s01 = [s for s in dataset.list_subjects() if s["id"] == "s01"][0]
+    assert s01["n_images"] == 3
+
+def test_cleanup_temp(data):
+    (data / ".upload_sisa").mkdir()
+    (data / ".upload_sisa" / "x.png").write_bytes(b"x")
+    dataset.cleanup_temp()
+    assert not (data / ".upload_sisa").exists()
