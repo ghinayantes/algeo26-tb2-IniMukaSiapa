@@ -3,8 +3,13 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import io
+import threading
 
-from app.model import build_model, recognize, save_model, load_model, CACHE_FORMAT_VERSION
+from PIL import Image
+from app import dataset as ds
+from app import model as model_mod
+from app.model import build_model, recognize, save_model, load_model, CACHE_FORMAT_VERSION, ModelStore, UpdateInProgressError, ModelNotReadyError
 
 def data_acak(d=60, per_subjek=3, subjek=4, seed=0):
     rng = np.random.default_rng(seed)
@@ -164,3 +169,106 @@ def test_cache_basi(tmp_path):
     save_model(m, tmp_path / "m.npz", "fp1")
     assert load_model(tmp_path / "m.npz", "fp-lain") is None
     assert load_model(tmp_path / "tidak_ada.npz", "fp1") is None
+
+def img_bytes(seed=0, fmt="PNG"):
+    arr = (np.random.default_rng(seed).random((20, 16))*255).astype("uint8")
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format=fmt)
+    return buf.getvalue()
+
+@pytest.fixture
+def data(tmp_path, monkeypatch):
+    root = tmp_path / "data"
+    train = root / "train"
+    train.mkdir(parents=True)
+    for s in range(6):
+        sub = train / f"s{s:02d}"
+        sub.mkdir(parents=True)
+        for i in range(1, 4):
+            (sub / f"s{s:02d}_{i:02d}.jpg").write_bytes(img_bytes(s*10+i, "JPEG"))
+    monkeypatch.setattr(ds, "DATA_DIR", root)
+    monkeypatch.setattr(ds, "TRAIN_DIR", train)
+    monkeypatch.setattr(ds, "ADDED_DIR", root / "added")
+    return root
+
+def make_store(data, k=5):
+    return ModelStore(k=k, cache_path=data / "cache" / "model.npz")
+
+def ready_store(data, **kw):
+    s = make_store(data, **kw)
+    s.initialize(); s.wait(60)
+    assert s.status()["state"] == "ready"
+    return s
+
+def test_initialize_dan_status(data):
+    s = make_store(data)
+    with pytest.raises(ModelNotReadyError):
+        s.require_model()
+    s.initialize(); s.wait(60)
+    st = s.status()
+    assert st["state"] == "ready" and st["version"] == 1 and st["k"] == 5
+    assert st["n_images"] == 18 and st["n_subjects"] == 6
+    assert st["n_components"] >= 5 and st["build_time_s"] > 0
+
+def test_cache_dipakai_dan_basi(data, monkeypatch):
+    calls = []
+    real = model_mod.build_model
+    monkeypatch.setattr(model_mod, "build_model", lambda *a, **kw: (calls.append(1), real(*a, **kw))[1])
+    ready_store(data)
+    assert len(calls) == 1
+    s2 = ready_store(data)
+    assert len(calls) == 1 and s2.status()["version"] == 1
+    ready_store(data, k = 4)
+    assert len(calls) == 2
+    (data / "train" / "s00_00.jpg").write_bytes(img_bytes(99, "JPEG"))
+    ready_store(data, k=4)
+    assert len(calls) == 3
+
+def test_tambah_citra_versi_dan_mean(data):
+    s = ready_store(data)
+    m1 = s.get_model()
+    new = img_bytes(123)
+    s.add_and_update("existing", "s01", [("a.png", new)]); s.wait(60)
+    m2 = s.get_model()
+    assert m2.version == m1.version + 1 and len(m2.labels) == 19
+    z = ds.read_upload(new)[0]
+    assert np.allclose(m2.mu, (18*m1.mu + z) / 19)
+
+def test_retrain_gagal_rollback(data, monkeypatch):
+    s = ready_store(data)
+    m1 = s.get_model()
+
+    def boom(*a, **kw):
+        raise RuntimeError("dipaksa gagal")
+    monkeypatch.setattr(model_mod, "build_model", boom)
+    s.add_and_update("new", "s09", [("a.png", img_bytes(5))]); s.wait(60)
+    assert s.status()["state"] == "error" and s.status()["message"]
+    assert s.get_model() is m1
+    assert not (data / "added" / "s09").exists()
+
+def test_update_dua_kali(data, monkeypatch):
+    s = ready_store(data)
+    gate, real = threading.Event(), model_mod.build_model
+
+    def slow(*a, **kw):
+        gate.wait(10)
+        return real(*a, **kw)
+    monkeypatch.setattr(model_mod, "build_model", slow)
+
+    s.request_update([])
+    with pytest.raises(UpdateInProgressError):
+        s.request_update([])
+    with pytest.raises(UpdateInProgressError):
+        s.add_and_update("new", "s09", [("a.png", img_bytes())])
+    assert not (data / "added").exists()
+    assert s.status()["state"] == "training"
+    gate.set(); s.wait(60)
+    assert s.status()["state"] == "ready"
+
+def test_k_konfigurasi_tidak_valid(data):
+    for bad in (0, -3, 1000):
+        s = make_store(data, k = bad)
+        s.initialize(); s.wait(60)
+        assert s.status()["state"] == "error" and s.status()["message"]
+        with pytest.raises(ModelNotReadyError):
+            s.require_model()
