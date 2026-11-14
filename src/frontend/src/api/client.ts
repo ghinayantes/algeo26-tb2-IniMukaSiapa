@@ -1,0 +1,105 @@
+import type {
+  AddImagesResult,
+  EigenfacesResponse,
+  ErrorBody,
+  ModelStatus,
+  RecognizeResult,
+  Subject,
+} from './types'
+import { ApiError } from './errors'
+import * as mock from './mock'
+
+export { ApiError }
+
+export const USE_MOCK = import.meta.env.VITE_API_MOCK === 'true'
+
+function isErrorBody(x: unknown): x is ErrorBody {
+  if (typeof x !== 'object' || x === null || !('error' in x)) return false
+  const e = (x as { error: unknown }).error
+  return typeof e === 'object' && e !== null && 'code' in e && 'message' in e
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(path, init)
+  } catch {
+    throw new ApiError('NETWORK_ERROR', 'Server tidak bisa dihubungi. Pastikan backend sudah jalan di port 8000.')
+  }
+
+  let body: unknown = null
+  const text = await res.text()
+  if (text) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+
+  if (!res.ok) {
+    if (isErrorBody(body)) throw new ApiError(body.error.code, body.error.message, res.status)
+    if (res.status === 413) throw new ApiError('FILE_TOO_LARGE', 'Ukuran fotonya terlalu besar.', 413)
+    throw new ApiError('INTERNAL_ERROR', `Ada masalah di server (kode ${res.status}). Coba lagi sebentar lagi.`, res.status)
+  }
+  return body as T
+}
+
+export function getModelStatus(): Promise<ModelStatus> {
+  if (USE_MOCK) return mock.getModelStatus()
+  return request<ModelStatus>('/api/model/status')
+}
+
+export function getSubjects(): Promise<Subject[]> {
+  if (USE_MOCK) return mock.getSubjects()
+  return request<Subject[]>('/api/subjects')
+}
+
+export function getEigenfaces(): Promise<EigenfacesResponse> {
+  if (USE_MOCK) return mock.getEigenfaces()
+  return request<EigenfacesResponse>('/api/eigenfaces')
+}
+
+export function recognize(file: File): Promise<RecognizeResult> {
+  if (USE_MOCK) return mock.recognize(file)
+  const fd = new FormData()
+  fd.append('file', file)
+  return request<RecognizeResult>('/api/recognize', { method: 'POST', body: fd })
+}
+
+export function addImages(
+  mode: 'existing' | 'new',
+  subject: string,
+  files: File[],
+): Promise<AddImagesResult> {
+  if (USE_MOCK) return mock.addImages(mode, subject, files)
+  const fd = new FormData()
+  fd.append('mode', mode)
+  fd.append('subject', subject)
+  for (const f of files) fd.append('files', f)
+  return request<AddImagesResult>('/api/dataset/images', { method: 'POST', body: fd })
+}
+
+export const MAX_FILE_BYTES = 5 * 1024 * 1024
+export const MAX_FILES = 20
+export const SUBJECT_RE = /^[A-Za-z0-9_-]{1,32}$/
+
+export function validateImageFile(f: File): string | null {
+  if (!['image/png', 'image/jpeg'].includes(f.type)) return `${f.name} bukan PNG atau JPEG.`
+  if (f.size > MAX_FILE_BYTES) return `${f.name} lebih besar dari 5 MB.`
+  return null
+}
+
+export function errorMessage(e: unknown): string {
+  if (e instanceof ApiError) {
+    switch (e.code) {
+      case 'UPDATE_IN_PROGRESS':
+        return 'Model sedang diperbarui. Coba kirim lagi setelah selesai.'
+      case 'MODEL_NOT_READY':
+        return 'Model belum siap. Tunggu sampai selesai dibangun, lalu coba lagi.'
+      default:
+        return e.message
+    }
+  }
+  return 'Ada yang tidak beres. Coba muat ulang halaman.'
+}
