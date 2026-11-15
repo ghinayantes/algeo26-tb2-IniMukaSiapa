@@ -60,6 +60,9 @@ export function Nav() {
           <li>
             <NavLink to="/eigenfaces">Eigenfaces</NavLink>
           </li>
+          <li>
+            <NavLink to="/teori">Teori</NavLink>
+          </li>
         </ul>
         <span className="nav-spacer" />
         <StatusPill />

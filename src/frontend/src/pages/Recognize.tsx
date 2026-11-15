@@ -256,6 +256,13 @@ export default function Recognize() {
               </Reveal>
             ))}
           </div>
+          <Reveal className="center" delay={360}>
+            <p style={{ marginTop: 40 }}>
+              <Link to="/teori" className="link-arrow">
+                Baca dasar teorinya
+              </Link>
+            </p>
+          </Reveal>
         </div>
       </section>
 

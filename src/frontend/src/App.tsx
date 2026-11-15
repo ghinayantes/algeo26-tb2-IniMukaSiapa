@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { USE_MOCK } from './api/client'
 import { Banner, Nav } from './components/ui'
@@ -7,6 +7,8 @@ import AddData from './pages/AddData'
 import Eigenfaces from './pages/Eigenfaces'
 import Gallery from './pages/Gallery'
 import Recognize from './pages/Recognize'
+
+const Theory = lazy(() => import('./pages/Theory'))
 
 function Backdrop() {
   return (
@@ -68,6 +70,7 @@ export default function App() {
             <Route path="/galeri" element={<Gallery />} />
             <Route path="/tambah" element={<AddData />} />
             <Route path="/eigenfaces" element={<Eigenfaces />} />
+            <Route path="/teori" element={<Suspense fallback={null}><Theory /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
