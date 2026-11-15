@@ -222,27 +222,27 @@ export default function Recognize() {
       <section className="section dark">
         <div className="container">
           <Reveal className="center">
-            <p className="eyebrow">Cara kerjanya</p>
-            <h2 className="headline">Tiga langkah, semuanya <em>aljabar linear.</em></h2>
+            <p className="eyebrow">Cara kerja</p>
+            <h2 className="headline">Gimana fotonya <em>dikenali?</em></h2>
           </Reveal>
           <div className="steps">
             {[
               {
                 n: '01',
                 t: 'Praproses',
-                d: 'Foto diubah jadi hitam-putih dan diperkecil ke 64×80 piksel. Pikselnya lalu disusun kolom demi kolom menjadi satu vektor panjang.',
+                d: 'Foto diubah ke grayscale dan di-resize ke 64×80 piksel. Matriks pikselnya lalu di-flatten per kolom jadi vektor dengan 5120 elemen.',
                 f: 'x ∈ ℝ⁵¹²⁰',
               },
               {
                 n: '02',
                 t: 'Proyeksi',
-                d: 'Vektor itu dikurangi wajah rata-rata, lalu diringkas menjadi k angka dengan memproyeksikannya ke k eigenface teratas. Eigenface didapat dari SVD yang kami tulis sendiri.',
-                f: 'c = U_kᵀ (x − μ)',
+                d: 'Vektor tadi dikurangi mean face, lalu diproyeksikan ke k eigenface teratas sehingga tersisa k koefisien. Eigenface-nya kami hitung lewat SVD yang kami implementasikan sendiri.',
+                f: 'c = Uₖᵀ (x − μ)',
               },
               {
                 n: '03',
                 t: 'Pencocokan',
-                d: 'Ringkasan itu dibandingkan dengan ringkasan setiap foto training memakai jarak Euclidean. Foto dengan jarak terkecil menentukan jawabannya.',
+                d: 'Koefisien tersebut dihitung jarak Euclidean-nya ke koefisien setiap foto training. Label dari foto dengan jarak terkecil dipakai sebagai hasil prediksi.',
                 f: 'argminᵢ ‖c − zᵢ‖',
               },
             ].map((s, i) => (
@@ -259,7 +259,7 @@ export default function Recognize() {
           <Reveal className="center" delay={360}>
             <p style={{ marginTop: 40 }}>
               <Link to="/teori" className="link-arrow">
-                Baca dasar teorinya
+                Penjelasan lengkap
               </Link>
             </p>
           </Reveal>
