@@ -1,6 +1,7 @@
 from pathlib import Path
 import numpy as np
 from PIL import Image, UnidentifiedImageError
+import io
 
 from config import IMG_H, IMG_W, PIXEL_SCALE, ALLOWED_EXT
 
