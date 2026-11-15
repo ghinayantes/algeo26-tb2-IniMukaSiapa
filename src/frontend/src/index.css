@@ -1678,3 +1678,183 @@ a:hover {
     position: static;
   }
 }
+
+/* Simulasi cara kerja */
+.sim {
+  margin-top: 48px;
+  padding: 20px 24px 22px;
+}
+.sim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sim-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sim-tabs button {
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: var(--ink-3);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+.sim-tabs button span {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin-right: 4px;
+}
+.sim-tabs button:hover {
+  color: var(--ink);
+}
+.sim-tabs button.active {
+  color: var(--ink);
+  background: rgba(185, 228, 232, 0.1);
+  border-color: var(--line);
+}
+.sim-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.sim-play:hover {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.sim-stage {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+.sim-fade {
+  transition: opacity 0.7s var(--ease), filter 0.9s var(--ease);
+}
+.sim-cell {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform 0.9s var(--ease), fill 0.7s var(--ease);
+}
+.sim-pixel {
+  image-rendering: pixelated;
+}
+.sim-label {
+  font-size: 15px;
+  font-weight: 500;
+  fill: var(--ink);
+}
+.sim-sub {
+  font-size: 13px;
+  fill: var(--ink-3);
+}
+.sim-value {
+  font-size: 13px;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  fill: var(--cyan);
+}
+.sim-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.sim-bar {
+  transform-box: fill-box;
+  transition: transform 0.6s var(--ease);
+}
+.sim-bar.pos {
+  fill: var(--cyan);
+  transform-origin: 50% 100%;
+}
+.sim-bar.neg {
+  fill: var(--warn);
+  transform-origin: 50% 0%;
+}
+.sim-link {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  transition: opacity 0.6s var(--ease);
+}
+.sim-link.near {
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+}
+.sim-frame {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.sim-frame.near {
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+}
+.sim-frame.query {
+  stroke: var(--warn);
+  stroke-width: 2.5;
+}
+.sim-foot {
+  margin-top: 10px;
+}
+.sim-progress {
+  display: flex;
+  gap: 4px;
+}
+.sim-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-soft);
+  transition: background 0.4s;
+}
+.sim-progress span.done {
+  background: rgba(185, 228, 232, 0.35);
+}
+.sim-progress span.now {
+  background: var(--cyan);
+}
+.sim-caption {
+  margin: 12px 0 0;
+  min-height: 3.2em;
+  font-size: 15px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.step.card {
+  transition: border-color 0.4s, transform 0.4s var(--ease);
+}
+.step.card.step-active {
+  border-color: rgba(185, 228, 232, 0.45);
+}
+@media (max-width: 640px) {
+  .sim {
+    padding: 16px 12px 18px;
+  }
+  .sim-tabs button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .sim-caption {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sim-fade,
+  .sim-cell,
+  .sim-bar,
+  .sim-link {
+    transition: none;
+  }
+}

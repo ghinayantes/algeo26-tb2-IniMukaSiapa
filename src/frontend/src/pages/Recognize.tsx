@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage, recognize, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
 import FloatingFaces from '../components/FloatingFaces'
+import PipelineSim from '../components/PipelineSim'
 import { Banner, Dropzone, Reveal } from '../components/ui'
 import { useObjectUrl } from '../hooks/useObjectUrl'
 import { useModelStatus } from '../hooks/useModelStatus'
@@ -15,6 +16,7 @@ export default function Recognize() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<RecognizeResult | null>(null)
+  const [simStage, setSimStage] = useState(0)
   const preview = useObjectUrl(file)
   const resultRef = useRef<HTMLElement>(null)
 
@@ -225,6 +227,9 @@ export default function Recognize() {
             <p className="eyebrow">Cara kerja</p>
             <h2 className="headline">Gimana fotonya <em>dikenali?</em></h2>
           </Reveal>
+          <Reveal delay={120}>
+            <PipelineSim onStage={setSimStage} />
+          </Reveal>
           <div className="steps">
             {[
               {
@@ -247,7 +252,7 @@ export default function Recognize() {
               },
             ].map((s, i) => (
               <Reveal key={s.n} delay={i * 120}>
-                <div className="step card">
+                <div className={`step card ${simStage === i ? 'step-active' : ''}`}>
                   <div className="step-num">{s.n}</div>
                   <h3>{s.t}</h3>
                   <p>{s.d}</p>
