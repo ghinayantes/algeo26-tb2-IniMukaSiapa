@@ -3,4 +3,5 @@ dist/
 .venv/
 __pycache__/
 *.npz
-.venv/
+src/backend/data/cache/
+src/backend/data/.upload_*/
