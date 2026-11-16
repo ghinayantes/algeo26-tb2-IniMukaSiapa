@@ -1,8 +1,13 @@
 from pathlib import Path
 
+from PIL import Image
+
 # ukuran gambar pas udah resize (lebar, tinggi)
 IMG_W = 64
 IMG_H = 80
+
+# metode interpolasi saat resize
+RESAMPLE = Image.Resampling.BICUBIC
 
 # skala piksel (0-255) biar rentangnya jadi 0-1
 PIXEL_SCALE = 255.0

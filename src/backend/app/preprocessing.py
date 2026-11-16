@@ -1,9 +1,9 @@
+import io
 from pathlib import Path
 import numpy as np
-from PIL import Image, UnidentifiedImageError
-import io
+from PIL import Image, ImageOps, UnidentifiedImageError
 
-from config import IMG_H, IMG_W, PIXEL_SCALE, ALLOWED_EXT
+from .config import IMG_H, IMG_W, PIXEL_SCALE, RESAMPLE, ALLOWED_EXT
 
 
 class ImageLoadError(ValueError):
@@ -17,16 +17,29 @@ def load_image(path_or_bytes) -> np.ndarray:
         source = io.BytesIO(source)
     try:
         with Image.open(source) as img:
+            # foto dari HP sering disimpan miring dan baru tegak lewat tag EXIF Orientation
+            img = ImageOps.exif_transpose(img)
             img = img.convert("L")
-            img = img.resize((IMG_W, IMG_H))
+            img = img.resize((IMG_W, IMG_H), resample=RESAMPLE)
             arr = np.asarray(img, dtype=np.float64) / PIXEL_SCALE
     except (UnidentifiedImageError, OSError, ValueError) as e:
         raise ImageLoadError(f"Berkas gambar tidak dapat dibaca: {e}") from e
-    return arr.flatten(order="C")
+    return flatten_image(arr)
+
+
+def flatten_image(img) -> np.ndarray:
+    arr = np.asarray(img, dtype=np.float64)
+    if arr.ndim != 2:
+        raise ValueError(f"Citra harus matriks 2D, dapat bentuk {arr.shape}.")
+    return arr.flatten(order="F")
+
 
 def vector_to_image(v: np.ndarray) -> np.ndarray:
-    """Kebalikan flatten: vektor (d,) -> matriks (IMG_H, IMG_W)."""
-    return np.asarray(v).reshape((IMG_H, IMG_W), order="C")
+    """Kebalikan flatten_image: vektor (d,) -> matriks (IMG_H, IMG_W), kolom demi kolom."""
+    v = np.asarray(v)
+    if v.shape != (IMG_H * IMG_W,):
+        raise ValueError(f"Panjang vektor harus {IMG_H * IMG_W}, dapat bentuk {v.shape}.")
+    return v.reshape((IMG_H, IMG_W), order="F")
 
 
 def _label_from_path(path: Path, root: Path) -> str:

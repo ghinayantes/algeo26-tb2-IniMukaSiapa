@@ -1,6 +1,120 @@
-from fastapi import FastAPI
-app = FastAPI()
+import logging
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, File, Form, UploadFile, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
+
+from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR
+from .dataset import read_upload, InvalidImageError, InvalidSubjectError, SubjectExistsError, SubjectNotFoundError, list_subjects
+from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize
+from .schemas import AddImagesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, SubjectOut
+
+MAX_FILE_BYTES = 5 * 1024 * 1024
+MAX_FILES_PER_REQUEST = 20
+
+class FileTooLargeError(Exception):
+    """Berkas lebih dari 5 MB (413). Hanya dipakai di main.py."""
+
+ERROR_TABLE = {
+    InvalidImageError: (400, "INVALID_IMAGE"),
+    InvalidSubjectError: (400, "INVALID_SUBJECT"),
+    SubjectNotFoundError: (404, "SUBJECT_NOT_FOUND"),
+    SubjectExistsError: (409, "SUBJECT_EXISTS"),
+    UpdateInProgressError: (409, "UPDATE_IN_PROGRESS"),
+    ModelNotReadyError: (503, "MODEL_NOT_READY"),
+    FileTooLargeError: (413, "FILE_TOO_LARGE"),
+}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.store = ModelStore(k=DEFAULT_K)
+    app.state.store.initialize()
+    yield
+
+app = FastAPI(title="EigenTsar API", lifespan=lifespan)
+
+app.mount("/api/images/train", StaticFiles(directory=TRAIN_DIR, check_dir=False), name="img-train")
+app.mount("/api/images/added", StaticFiles(directory=ADDED_DIR, check_dir=False), name="img-added")
+# Untuk ngakses berkas di folder data/train, ex: /api/images/train/s01_01.jpg
+
+def error_response(status: int, code: str, message: str) -> JSONResponse:
+    body = ErrorOut(error=ErrorBody(code=code, message=message)).model_dump()
+    return JSONResponse(status_code=status, content=body)
+
+async def app_error_handler(request: Request, exc: Exception):
+    status, code = ERROR_TABLE.get(type(exc), (500, "INTERNAL_ERROR"))
+    return error_response(status, code, str(exc))
+
+for _cls in ERROR_TABLE:
+    app.add_exception_handler(_cls, app_error_handler)
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    bagian = []
+    for e in exc.errors():
+        nama = str(e["loc"][-1]) if e.get("loc") else "masukan"
+        if e["type"] == "value_error.missing":
+            bagian.append(f"Field {nama} hilang, wajib diisi.")
+        else:
+            bagian.append(f"Field {nama} tidak valid: {e['msg']}")
+    return error_response(status_code=400, content=ErrorOut(code="INVALID_REQUEST", message=" ".join(bagian)).model_dump())
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    logging.exception("Unhandled exception: %s", exc)
+    return error_response(500, "INTERNAL_ERROR", "Terjadi kesalahan internal. Silakan coba lagi nanti.")
 
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+@app.get("/api/model/status", response_model=ModelStatus)
+async def model_status(request: Request):
+    store = request.app.state.store
+    status = store.status()
+    return status
+
+@app.get("/api/subjects", response_model=list[SubjectOut])
+async def subjects(request: Request):
+    hasil = []
+    for s in list_subjects():
+        hasil.append({"id": s["id"], "n_images": s["n_images"], "images": ["/api/images/train/" + p for p in s["images"]]})
+    return hasil
+
+@app.post("/api/recognize", response_model=RecognizeOut)
+async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
+    data = await file.read(MAX_FILE_BYTES + 1)  # baca sampai 5 MB + 1 byte
+    if len(data) > MAX_FILE_BYTES:
+        raise FileTooLargeError(f"Berkas {file.filename} lebih dari 5 MB.")
+    store = request.app.state.store
+    x, _ = read_upload(data)  # nentuin format
+    model = store.require_model()
+    time_start = time.perf_counter()
+    label, idx, dist = recognize(model, x)
+    ms = (time.perf_counter() - time_start) * 1000.
+    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/train/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist)
+
+@app.post("/api/dataset/images", response_model=AddImagesOut, status_code=202)
+async def add_dataset_images(
+    request: Request,
+    mode: str = Form(...),
+    subject: str = Form(...),
+    files: list[UploadFile] = File(...),
+):
+    if mode not in ("new", "existing"):
+        raise ValueError("Mode harus 'new' atau 'existing'.")
+    if len(files) > MAX_FILES_PER_REQUEST:
+        raise ValueError(f"Jumlah berkas per permintaan maksimal {MAX_FILES_PER_REQUEST}.")
+
+    files_data = []
+    for f in files:
+        data = await f.read(MAX_FILE_BYTES + 1)
+        if len(data) > MAX_FILE_BYTES:
+            raise FileTooLargeError(f"Berkas {f.filename} lebih dari 5 MB.")
+        files_data.append((f.filename, data))
+
+    result = request.app.state.store.add_and_update(mode, subject, files_data)
+    return result
