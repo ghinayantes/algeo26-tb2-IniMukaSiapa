@@ -18,9 +18,13 @@ MAX_FILES_PER_REQUEST = 20
 class FileTooLargeError(Exception):
     """Berkas lebih dari 5 MB (413). Hanya dipakai di main.py."""
 
+class InvalidRequestError(Exception):
+    """Permintaan tidak valid (400). Hanya dipakai di main.py."""
+
 ERROR_TABLE = {
     InvalidImageError: (400, "INVALID_IMAGE"),
     InvalidSubjectError: (400, "INVALID_SUBJECT"),
+    InvalidRequestError: (400, "INVALID_REQUEST"),
     SubjectNotFoundError: (404, "SUBJECT_NOT_FOUND"),
     SubjectExistsError: (409, "SUBJECT_EXISTS"),
     UpdateInProgressError: (409, "UPDATE_IN_PROGRESS"),
@@ -35,6 +39,33 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="EigenTsar API", lifespan=lifespan)
+
+from fastapi.openapi.utils import get_openapi
+
+EXAMPLE_ERROR = {
+    "400": {"error": {"code": "INVALID_REQUEST", "message": "Field subject tidak valid, wajib diisi."}},
+    "404": {"error": {"code": "SUBJECT_NOT_FOUND", "message": "Subjek dengan ID s99 tidak ditemukan."}},
+    "409": {"error": {"code": "SUBJECT_EXISTS", "message": "Subjek dengan ID s01 sudah ada."}},
+    "413": {"error": {"code": "FILE_TOO_LARGE", "message": "Berkas s01_01.jpg lebih dari 5 MB."}},
+    "503": {"error": {"code": "MODEL_NOT_READY", "message": "Model belum siap. Silakan coba lagi nanti."}},
+}
+
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    openapi_schema = get_openapi(title=app.title, version=app.version, description="API untuk pengenalan wajah berbasis Eigenfaces.", routes=app.routes)
+    for path in openapi_schema["paths"].values():
+        for method in path.values():
+            method["responses"].pop("422", None)  # hapus default validation error
+            for kode, contoh in EXAMPLE_ERROR.items():
+                if kode in method["responses"]:
+                    method["responses"][kode]["content"] = {"application/json": {"example": contoh}}
+    for nama in ["INVALID_IMAGE", "INVALID_K", "INVALID_REQUEST", "INVALID_SUBJECT", "SUBJECT_NOT_FOUND", "SUBJECT_EXISTS", "FILE_TOO_LARGE", "MODEL_NOT_READY", "UPDATE_IN_PROGRESS", "INTERNAL_ERROR"]:
+        openapi_schema["components"]["schemas"][nama] = {"type": "object", "properties": {"error": {"$ref": "#/components/schemas/ErrorBody"}}}
+    app.openapi_schema = openapi_schema
+    return app.openapi_schema
+
+app.openapi = custom_openapi
 
 app.mount("/api/images/train", StaticFiles(directory=TRAIN_DIR, check_dir=False), name="img-train")
 app.mount("/api/images/added", StaticFiles(directory=ADDED_DIR, check_dir=False), name="img-added")
@@ -84,7 +115,15 @@ async def subjects(request: Request):
         hasil.append({"id": s["id"], "n_images": s["n_images"], "images": ["/api/images/train/" + p for p in s["images"]]})
     return hasil
 
-@app.post("/api/recognize", response_model=RecognizeOut)
+@app.post(
+        "/api/recognize", 
+        response_model=RecognizeOut,
+        responses={
+            400: {"model": ErrorOut, "description": "Permintaan tidak valid (misal: berkas bukan gambar, atau lebih dari 5 MB)"},
+            413: {"model": ErrorOut, "description": "Berkas terlalu besar"},
+            503: {"model": ErrorOut, "description": "Layanan tidak tersedia"},
+        },
+    )
 async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
     data = await file.read(MAX_FILE_BYTES + 1)  # baca sampai 5 MB + 1 byte
     if len(data) > MAX_FILE_BYTES:
