@@ -40,13 +40,12 @@ export default function Theory() {
       <section className="page-head">
         <div className="container">
           <Reveal>
-            <p className="eyebrow">Dasar teori</p>
             <h1 className="headline">
               Dari piksel ke <em>identitas.</em>
             </h1>
             <p className="lede">
-              Sebuah foto wajah hanyalah kumpulan angka intensitas piksel. Karena itu, mengenali wajah bisa diubah
-              menjadi soal menyusun dan membandingkan vektor. Metode eigenfaces memakai Principal Component Analysis
+              Sebuah foto wajah hanyalah kumpulan angka intensitas piksel. Karena itu, mengenali wajah dapat diubah
+              menjadi persoalan menyusun dan membandingkan vektor. Metode eigenfaces memakai Principal Component Analysis
               (PCA) untuk membentuk ruang berdimensi kecil yang menangkap variasi antarwajah. Foto masukan
               diproyeksikan ke ruang itu, lalu dibandingkan dengan foto yang sudah terdaftar.
             </p>
@@ -72,13 +71,13 @@ export default function Theory() {
           <div className="theory-body">
             <Note>
               <strong>Notasi.</strong> Ada <Tex>N</Tex> citra training, masing-masing berukuran{' '}
-              <Tex>{r`h \times w`}</Tex> piksel setelah praproses. Setiap citra punya <Tex>{r`d = hw`}</Tex> fitur.
+              <Tex>{r`h \times w`}</Tex> piksel setelah praproses. Setiap citra memiliki <Tex>{r`d = hw`}</Tex> fitur.
               Notasi ini dipakai di semua persamaan berikut.
             </Note>
 
             <Part id="persiapan">
               <p>
-                Tiap piksel citra RGB punya komponen merah, hijau, dan biru. Pada citra 8 bit per kanal, setiap
+                Tiap piksel citra RGB memiliki komponen merah, hijau, dan biru. Pada citra 8 bit per kanal, setiap
                 komponen bernilai 0 sampai 255. Citra diubah ke <em>grayscale</em> supaya setiap piksel cukup
                 diwakili satu nilai intensitas. Rumus konversi yang umum dipakai:
               </p>
@@ -100,7 +99,7 @@ export default function Theory() {
                 <Tex>{r`x_i`}</Tex>. Citra training, validation, dan kueri wajib memakai ukuran, konversi warna, skala
                 intensitas, dan urutan vektorisasi yang sama. Jika intensitas dibagi 255 agar berada di{' '}
                 <Tex>{r`[0, 1]`}</Tex>, pembagian itu juga berlaku untuk semua citra. Semua pengurangan rata-rata
-                memakai bilangan pecahan, karena hasilnya bisa negatif.
+                memakai bilangan pecahan, karena hasilnya dapat negatif.
               </p>
             </Part>
 
@@ -135,12 +134,12 @@ export default function Theory() {
               <Tex block>{r`Bv = \lambda v`}</Tex>
               <p>
                 Nilai <Tex>{r`\lambda`}</Tex> disebut nilai eigen. Artinya, transformasi <Tex>B</Tex> memetakan{' '}
-                <Tex>v</Tex> menjadi kelipatan dirinya sendiri. Pada matriks simetris riil, vektor eigennya bisa
+                <Tex>v</Tex> menjadi kelipatan dirinya sendiri. Pada matriks simetris riil, vektor eigennya dapat
                 dipilih ortonormal, sehingga
               </p>
               <Tex block>{r`B = Q \Lambda Q^T, \qquad Q^T Q = I`}</Tex>
               <p>
-                Sifat ini dipakai untuk matriks simetris seperti <Tex>{r`A^T A`}</Tex>. Nilai dan vektor eigennya bisa
+                Sifat ini dipakai untuk matriks simetris seperti <Tex>{r`A^T A`}</Tex>. Nilai dan vektor eigennya dapat
                 dihitung dengan metode iteratif, salah satunya <strong>metode rotasi Jacobi</strong> (berbeda dari
                 iterasi Jacobi untuk menyelesaikan SPL). Garis besarnya:
               </p>
@@ -212,7 +211,7 @@ export default function Theory() {
                 nol sesuai toleransi, tetapi nilai negatif yang besar menandakan ada masalah perhitungan.
               </p>
               <p>
-                Pendekatan Gram menghemat ukuran soal eigen, tetapi bisa mengurangi ketelitian nilai singular yang
+                Pendekatan Gram menghemat ukuran masalah eigen, tetapi dapat mengurangi ketelitian nilai singular yang
                 sangat kecil. Ketelitian diperiksa dengan memastikan <Tex>{r`U_r^T U_r \approx I`}</Tex> dan{' '}
                 <Tex>{r`A \approx U_r \Sigma_r V_r^T`}</Tex>.
               </p>
@@ -251,14 +250,14 @@ export default function Theory() {
 
             <Part id="eigenfaces">
               <p>
-                Setiap kolom <Tex>{r`u_i`}</Tex> punya <Tex>d</Tex> elemen, jadi bisa dikembalikan menjadi citra{' '}
+                Setiap kolom <Tex>{r`u_i`}</Tex> memiliki <Tex>d</Tex> elemen sehingga dapat dikembalikan menjadi citra{' '}
                 <Tex>{r`h \times w`}</Tex> dengan membalik urutan vektorisasi. Citra ini disebut{' '}
                 <em>eigenface</em>: pola perubahan terhadap mean face, bukan foto orang tertentu. Sebuah citra dapat
                 didekati sebagai kombinasi linear
               </p>
               <Tex block>{r`x_i \approx \mu + \sum_{j=1}^{k} c_{ij}\, u_j, \qquad c_i = U_k^T (x_i - \mu)`}</Tex>
               <p>
-                Elemen <Tex>{r`u_i`}</Tex> bisa negatif. Untuk ditampilkan sebagai gambar, salah satu normalisasinya:
+                Elemen <Tex>{r`u_i`}</Tex> dapat negatif. Untuk ditampilkan sebagai gambar, salah satu normalisasinya:
               </p>
               <Tex block>{r`\tilde{u}_i[p] = 255 \cdot \frac{u_i[p] - \min(u_i)}{\max(u_i) - \min(u_i)}`}</Tex>
               <p>
@@ -266,7 +265,7 @@ export default function Theory() {
                 Normalisasi ini hanya untuk salinan tampilan; perhitungan tetap memakai nilai asli yang ortonormal.
               </p>
               <p>
-                Vektor eigen bisa bertanda berlawanan di dua implementasi berbeda. Pembalikan tanda yang konsisten
+                Vektor eigen dapat bertanda berlawanan di dua implementasi berbeda. Pembalikan tanda yang konsisten
                 pada basis dan semua proyeksi tidak mengubah jarak Euclidean. Karena itu, tampilan eigenface tidak
                 harus identik piksel demi piksel untuk menunjukkan perhitungan yang benar.{' '}
                 <Link to="/eigenfaces" className="link-arrow">
@@ -289,7 +288,7 @@ export default function Theory() {
               <Tex block>{r`i^* = \underset{1 \le i \le N}{\arg\min}\; d_i, \qquad \hat{\ell} = \ell_{i^*}`}</Tex>
               <Note>
                 Contoh: <Tex>{r`c_q = [2, 1]^T`}</Tex>, <Tex>{r`c_1 = [1, 1]^T`}</Tex>, <Tex>{r`c_2 = [5, 5]^T`}</Tex>{' '}
-                memberi <Tex>{r`d_1 = 1`}</Tex> dan <Tex>{r`d_2 = 5`}</Tex>, jadi label citra pertama dipilih. Jika
+                memberi <Tex>{r`d_1 = 1`}</Tex> dan <Tex>{r`d_2 = 5`}</Tex> sehingga label citra pertama dipilih. Jika
                 jaraknya sama, dipakai aturan deterministik. Jarak ini bukan probabilitas atau persentase keyakinan.
               </Note>
               <p>Akurasi pada data validation dihitung sebagai</p>
@@ -314,12 +313,12 @@ export default function Theory() {
               </p>
               <p>
                 Proyeksi lama tidak boleh digabung langsung dengan proyeksi model baru, karena rata-rata dan basisnya
-                bisa berbeda. Rata-rata, basis, nilai singular, proyeksi, label, parameter praproses, dan{' '}
+                dapat berbeda. Rata-rata, basis, nilai singular, proyeksi, label, parameter praproses, dan{' '}
                 <Tex>k</Tex> disimpan sebagai satu versi model yang konsisten. Model baru baru dipakai setelah seluruh
                 perhitungannya selesai.
               </p>
               <p>
-                Perhitungan ulang hanya terjadi saat citra ditambahkan lewat halaman{' '}
+                Perhitungan ulang hanya terjadi saat citra ditambahkan melalui halaman{' '}
                 <Link to="/tambah">Tambah Data</Link>. Mengunggah foto untuk dikenali tidak otomatis menambah data
                 training.
               </p>
@@ -333,7 +332,7 @@ export default function Theory() {
               </p>
               <Tex block>{r`\text{hasil}(x_q) = \begin{cases} \ell_{i^*}, & d_{\min} \le \tau \\ \text{wajah tidak dikenali}, & d_{\min} > \tau \end{cases}`}</Tex>
               <p>
-                Ambang yang terlalu kecil bisa menolak subjek yang sebenarnya terdaftar. Ambang yang terlalu besar bisa
+                Ambang yang terlalu kecil dapat menolak subjek yang sebenarnya terdaftar. Ambang yang terlalu besar dapat
                 menerima wajah orang yang belum terdaftar. Nilai <Tex>{r`\tau`}</Tex> dipilih dengan
                 mempertimbangkan citra validation untuk identitas terdaftar dan citra identitas lain yang disiapkan
                 sendiri (tidak dimasukkan ke data training).
@@ -346,8 +345,8 @@ export default function Theory() {
               </p>
               <p>
                 Nilai ambang bergantung pada skala intensitas, ukuran citra, jumlah komponen, dan model yang dipakai,
-                jadi perlu dievaluasi ulang jika konfigurasi berubah. Mekanisme ini menolak identitas berdasarkan
-                jarak; ia tidak menjamin bahwa masukan benar-benar foto wajah.
+                sehingga perlu dievaluasi ulang jika konfigurasi berubah. Mekanisme ini menolak identitas berdasarkan
+                jarak dan tidak menjamin bahwa masukan benar-benar berupa foto wajah.
               </p>
             </Part>
           </div>

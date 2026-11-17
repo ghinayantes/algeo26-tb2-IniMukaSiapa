@@ -52,7 +52,7 @@ export default function AddData() {
     }
     setFiles((cur) => {
       const merged = [...cur, ...ok]
-      if (merged.length > MAX_FILES) bad.push(`Sekali kirim paling banyak ${MAX_FILES} foto. Sisanya tidak ikut.`)
+      if (merged.length > MAX_FILES) bad.push(`Satu kali pengiriman maksimal ${MAX_FILES} foto. Foto selebihnya tidak disertakan.`)
       return merged.slice(0, MAX_FILES)
     })
     setRejected(bad)
@@ -85,12 +85,8 @@ export default function AddData() {
       <section className="page-head">
         <div className="container">
           <Reveal>
-            <p className="eyebrow">Tambah Data</p>
-            <h1 className="headline">Kenalkan wajah <em>baru.</em></h1>
-            <p className="lede">
-              Tambahkan foto untuk orang yang sudah terdaftar, atau daftarkan orang baru. Model akan dihitung ulang
-              di belakang layar, dan aplikasi tetap bisa dipakai selama proses itu.
-            </p>
+            <h1 className="headline">Kenalkan wajah <em>baru</em></h1>
+            <p className="lede">Tambahkan foto untuk orang yang sudah terdaftar atau daftarkan orang baru.</p>
           </Reveal>
         </div>
       </section>
@@ -113,7 +109,7 @@ export default function AddData() {
 
               {mode === 'existing' ? (
                 <div className="field">
-                  <label className="field-label" htmlFor="subject-select">Subjek</label>
+                  <label className="field-label" htmlFor="subject-select">Nama</label>
                   <select
                     id="subject-select"
                     className="select"
@@ -131,7 +127,7 @@ export default function AddData() {
                 </div>
               ) : (
                 <div className="field">
-                  <label className="field-label" htmlFor="subject-new">Nama subjek baru</label>
+                  <label className="field-label" htmlFor="subject-new">Nama orang baru</label>
                   <input
                     id="subject-new"
                     className={`input ${nameInvalid || nameTaken ? 'invalid' : ''}`}
@@ -144,8 +140,8 @@ export default function AddData() {
                   />
                   <p id="subject-new-hint" className={`field-hint ${nameInvalid || nameTaken ? 'bad' : ''}`}>
                     {nameTaken
-                      ? 'Nama ini sudah terdaftar. Kalau mau menambah fotonya, pilih “Orang yang sudah ada”.'
-                      : 'Boleh pakai huruf, angka, garis bawah (_), dan tanda hubung (-). Paling banyak 32 karakter, tanpa spasi.'}
+                      ? 'Nama ini sudah terdaftar. Untuk menambah fotonya, pilih “Orang yang sudah ada”.'
+                      : 'Gunakan huruf, angka, garis bawah (_), atau tanda hubung (-) tanpa spasi, maksimal 32 karakter.'}
                   </p>
                 </div>
               )}
@@ -155,8 +151,8 @@ export default function AddData() {
                 <Dropzone
                   multiple
                   compact
-                  title="Taruh beberapa foto di sini"
-                  hint={`PNG atau JPEG, maksimal 5 MB per foto dan ${MAX_FILES} foto sekali kirim.`}
+                  title="Letakkan foto wajah di sini"
+                  hint={`Format PNG atau JPEG, maksimal 5 MB per foto dan ${MAX_FILES} foto per pengiriman.`}
                   onFiles={addFiles}
                 />
                 {files.length > 0 && (
@@ -170,13 +166,13 @@ export default function AddData() {
                         />
                       ))}
                     </div>
-                    <p className="field-hint">{files.length} foto siap dikirim</p>
+                    <p className="field-hint">{files.length} foto dipilih</p>
                   </>
                 )}
                 {rejected.length > 0 && (
                   <div style={{ marginTop: 12 }}>
                     <Banner tone="warn" onClose={() => setRejected([])}>
-                      <strong>Beberapa foto tidak ikut:</strong>
+                      <strong>Beberapa foto tidak disertakan:</strong>
                       <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                         {rejected.map((r) => (
                           <li key={r}>{r}</li>
@@ -198,7 +194,7 @@ export default function AddData() {
               <div className="form-actions">
                 <button type="button" className="btn btn-primary btn-lg btn-arrow" disabled={!canSubmit} onClick={submit}>
                   {sending && <span className="spinner" />}
-                  {sending ? 'Mengirim…' : training ? 'Tunggu pembaruan selesai…' : 'Tambahkan dan perbarui model'}
+                  {sending ? 'Mengirim…' : training ? 'Mohon tunggu…' : 'Tambahkan foto'}
                 </button>
               </div>
 
@@ -208,28 +204,27 @@ export default function AddData() {
                     <>
                       <div className="progress-row">
                         <span style={{ color: 'var(--ok)' }}>✓</span>
-                        Selesai, model v{status.version} sudah dipakai
+                        {job.added} foto berhasil ditambahkan ke {job.subject}
                       </div>
                       <div className="progress-bar done"><span /></div>
                       <p className="muted" style={{ margin: '12px 0 0', fontSize: 15 }}>
-                        {job.added} foto masuk ke <strong>{job.subject}</strong>. Pencarian berikutnya sudah memakai model
-                        baru. <Link to={`/galeri?subjek=${encodeURIComponent(job.subject)}`}>Lihat di galeri</Link>
+                        Wajah {job.subject} kini dapat dikenali.{' '}
+                        <Link to={`/galeri?subjek=${encodeURIComponent(job.subject)}`}>Lihat di galeri</Link>
                       </p>
                     </>
                   ) : failed ? (
                     <Banner tone="error">
-                      <strong>Pembaruan gagal.</strong> {status?.message ?? 'Tenang, model lama masih dipakai.'}
+                      <strong>Foto gagal diproses.</strong> Foto tidak disimpan, dan aplikasi tetap memakai data sebelumnya.
                     </Banner>
                   ) : (
                     <>
                       <div className="progress-row">
                         <span className="spinner" style={{ color: 'var(--accent)' }} />
-                        Sedang memperbarui model{status?.phase ? `: ${status.phase}…` : '…'}
+                        Sedang memproses foto baru…
                       </div>
                       <div className="progress-bar"><span /></div>
                       <p className="muted" style={{ margin: '12px 0 0', fontSize: 15 }}>
-                        Wajah rata-rata, SVD, dan proyeksi dihitung ulang dari awal. Selama menunggu, pencarian masih
-                        memakai model v{job.fromVersion}.
+                        Proses ini biasanya hanya beberapa detik. Selama menunggu, fitur pencarian tetap dapat digunakan.
                       </p>
                     </>
                   )}

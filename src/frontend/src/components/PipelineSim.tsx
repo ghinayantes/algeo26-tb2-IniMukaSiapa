@@ -61,13 +61,13 @@ function pixelsToUrl(px: number[], w: number, h: number, scale = 8, normalize = 
 }
 
 const CAPTIONS = [
-  'Foto kueri masuk dalam format RGB.',
+  'Foto Anda masuk dalam format RGB.',
   'Diubah ke grayscale: I = 0,299R + 0,587G + 0,114B.',
-  'Di-resize. Di sini cuma 12×15 piksel supaya kelihatan; aplikasinya pakai 64×80.',
-  'Di-flatten per kolom jadi vektor x dengan 180 elemen.',
-  'Dikurangi mean face: a = x − μ. Biru berarti lebih terang dari rata-rata, kuning lebih gelap.',
-  'Diproyeksikan ke 6 eigenface: c = Uₖᵀ a. Sekarang wajahnya cukup diwakili 6 angka.',
-  'Semua foto training juga sudah punya koordinat c. Plot ini cuma menampilkan c₁ dan c₂.',
+  'Ukurannya diperkecil. Simulasi ini memakai 12×15 piksel agar mudah dilihat, sedangkan aplikasi memakai 64×80 piksel.',
+  'Piksel disusun kolom demi kolom menjadi vektor x dengan 180 elemen.',
+  'Vektor dikurangi wajah rata-rata: a = x − μ. Biru berarti lebih terang daripada rata-rata, sedangkan kuning berarti lebih gelap.',
+  'Hasilnya diproyeksikan ke 6 eigenface: c = Uₖᵀ a. Kini wajah tersebut cukup diwakili oleh 6 angka.',
+  'Setiap foto di dataset juga memiliki koordinat c. Grafik ini hanya menampilkan c₁ dan c₂.',
   '',
 ]
 
@@ -148,7 +148,7 @@ export default function PipelineSim({ onStage }: { onStage?: (stage: number) => 
 
   const caption =
     phase === 7 && query && nearest
-      ? `Jarak terkecil ke foto ${nearest.file.replace('.jpg', '')} (d = ${fmt(query.d[query.nearest], 3)}), jadi hasilnya ${nearest.label}. Jarak dihitung di 6 dimensi, bukan cuma 2.`
+      ? `Jarak terkecil ke foto ${nearest.file.replace('.jpg', '')} (d = ${fmt(query.d[query.nearest], 3)}) sehingga hasilnya ${nearest.label}. Jarak dihitung dalam 6 dimensi, bukan hanya 2.`
       : CAPTIONS[phase]
 
   // Posisi sel: grid 12×15 di tengah, atau satu baris panjang setelah di-flatten.
@@ -176,7 +176,7 @@ export default function PipelineSim({ onStage }: { onStage?: (stage: number) => 
     <div className="sim card" ref={box}>
       <div className="sim-head">
         <div className="sim-tabs" role="tablist" aria-label="Tahap simulasi">
-          {['Praproses', 'Proyeksi', 'Pencocokan'].map((t, i) => (
+          {['Persiapan', 'Peringkasan', 'Pencocokan'].map((t, i) => (
             <button
               key={t}
               type="button"
@@ -352,7 +352,7 @@ export default function PipelineSim({ onStage }: { onStage?: (stage: number) => 
                     />
                     <rect x={p.x - 18} y={p.y - 24} width={36} height={48} rx={4} className="sim-frame query" />
                     <text x={p.x} y={p.y - 32} className="sim-label" textAnchor="middle">
-                      kueri
+                      Anda
                     </text>
                   </g>
                 )

@@ -24,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(path, init)
   } catch {
-    throw new ApiError('NETWORK_ERROR', 'Server tidak bisa dihubungi. Pastikan backend sudah jalan di port 8000.')
+    throw new ApiError('NETWORK_ERROR', 'Server tidak dapat dihubungi. Pastikan server sudah berjalan di port 8000.')
   }
 
   let body: unknown = null
@@ -39,8 +39,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     if (isErrorBody(body)) throw new ApiError(body.error.code, body.error.message, res.status)
-    if (res.status === 413) throw new ApiError('FILE_TOO_LARGE', 'Ukuran fotonya terlalu besar.', 413)
-    throw new ApiError('INTERNAL_ERROR', `Ada masalah di server (kode ${res.status}). Coba lagi sebentar lagi.`, res.status)
+    if (res.status === 413) throw new ApiError('FILE_TOO_LARGE', 'Ukuran foto terlalu besar.', 413)
+    throw new ApiError('INTERNAL_ERROR', `Terjadi masalah pada server (kode ${res.status}). Silakan coba beberapa saat lagi.`, res.status)
   }
   return body as T
 }
@@ -85,8 +85,8 @@ export const MAX_FILES = 20
 export const SUBJECT_RE = /^[A-Za-z0-9_-]{1,32}$/
 
 export function validateImageFile(f: File): string | null {
-  if (!['image/png', 'image/jpeg'].includes(f.type)) return `${f.name} bukan PNG atau JPEG.`
-  if (f.size > MAX_FILE_BYTES) return `${f.name} lebih besar dari 5 MB.`
+  if (!['image/png', 'image/jpeg'].includes(f.type)) return `${f.name} bukan berformat PNG atau JPEG.`
+  if (f.size > MAX_FILE_BYTES) return `${f.name} berukuran lebih dari 5 MB.`
   return null
 }
 
@@ -94,12 +94,12 @@ export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     switch (e.code) {
       case 'UPDATE_IN_PROGRESS':
-        return 'Model sedang diperbarui. Coba kirim lagi setelah selesai.'
+        return 'Masih ada foto yang sedang diproses. Silakan kirim ulang beberapa saat lagi.'
       case 'MODEL_NOT_READY':
-        return 'Model belum siap. Tunggu sampai selesai dibangun, lalu coba lagi.'
+        return 'Aplikasi masih bersiap. Silakan coba lagi beberapa detik lagi.'
       default:
         return e.message
     }
   }
-  return 'Ada yang tidak beres. Coba muat ulang halaman.'
+  return 'Terjadi kesalahan. Silakan muat ulang halaman.'
 }

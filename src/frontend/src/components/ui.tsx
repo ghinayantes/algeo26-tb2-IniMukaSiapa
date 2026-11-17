@@ -75,7 +75,7 @@ const STATE_TEXT = {
   ready: 'Siap',
   training: 'Memperbarui',
   empty: 'Menyiapkan',
-  error: 'Error',
+  error: 'Bermasalah',
 } as const
 
 export function StatusPill() {
@@ -84,7 +84,7 @@ export function StatusPill() {
     return (
       <span className="status-pill" role="status" title={error}>
         <span className="status-dot offline" />
-        <span className="status-text">Offline</span>
+        <span className="status-text">Terputus</span>
       </span>
     )
   }
@@ -92,21 +92,19 @@ export function StatusPill() {
     return (
       <span className="status-pill" role="status">
         <span className="status-dot" />
-        <span className="status-text">Mengecek…</span>
+        <span className="status-text">Memeriksa…</span>
       </span>
     )
   }
   const detail =
-    status.state === 'training' && status.phase
-      ? status.phase
-      : `v${status.version} · k=${status.k} · ${status.n_subjects} orang`
+    status.state === 'training' ? 'memproses foto baru' : status.state === 'ready' ? `${status.n_subjects} orang` : ''
   return (
     <span
       className="status-pill"
       role="status"
       aria-live="polite"
       aria-label={`Model ${STATE_TEXT[status.state]}`}
-      title={status.message ?? `Model ${STATE_TEXT[status.state]}`}
+      title={status.message ?? `Model versi ${status.version}, memakai ${status.k} komponen`}
     >
       <span className={`status-dot ${status.state === 'empty' ? 'training' : status.state}`} />
       <span className="status-text">{STATE_TEXT[status.state]}</span>

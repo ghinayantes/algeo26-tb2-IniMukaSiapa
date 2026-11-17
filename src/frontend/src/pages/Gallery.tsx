@@ -68,10 +68,9 @@ export default function Gallery() {
       <section className="page-head">
         <div className="container">
           <Reveal>
-            <p className="eyebrow">Galeri</p>
-            <h1 className="headline">Semua wajah yang <em>dikenal</em> model.</h1>
+            <h1 className="headline">Semua wajah yang <em>dikenali</em></h1>
             <p className="lede">
-              {subjects ? `${subjects.length} orang, ${total} foto. Klik kartu untuk melihat semua fotonya.` : 'Sedang memuat daftar orang…'}
+              {subjects ? `Terdapat ${subjects.length} orang dengan ${total} foto. Pilih salah satu untuk melihat semua fotonya.` : 'Sedang memuat…'}
             </p>
           </Reveal>
         </div>
@@ -81,7 +80,7 @@ export default function Gallery() {
         <div className="container">
           <div className="toolbar">
             <label className="search">
-              <span className="sr-only">Cari nama subjek</span>
+              <span className="sr-only">Cari nama</span>
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
                 <path d="m11 11 3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -98,7 +97,7 @@ export default function Gallery() {
 
           {error && (
             <Banner tone="error">
-              <strong>Galeri belum bisa dimuat.</strong> {error}{' '}
+              <strong>Galeri belum dapat dimuat.</strong> {error}{' '}
               <button type="button" className="btn btn-quiet" style={{ minHeight: 32, marginLeft: 8 }} onClick={load}>
                 Coba lagi
               </button>
@@ -115,8 +114,8 @@ export default function Gallery() {
 
           {subjects && filtered.length === 0 && (
             <div className="empty">
-              <h3>{subjects.length === 0 ? 'Dataset masih kosong' : 'Tidak ketemu'}</h3>
-              <p>{subjects.length === 0 ? 'Mulai dengan menambahkan foto di halaman Tambah Data.' : `Tidak ada subjek bernama “${query}”. Coba ejaan lain.`}</p>
+              <h3>{subjects.length === 0 ? 'Dataset masih kosong' : 'Nama tidak ditemukan'}</h3>
+              <p>{subjects.length === 0 ? 'Tambahkan foto terlebih dahulu melalui halaman Tambah Data.' : `Tidak ada orang bernama “${query}”.`}</p>
             </div>
           )}
 
@@ -156,7 +155,6 @@ export default function Gallery() {
           >
             <div className="sheet-head">
               <div>
-                <p className="eyebrow" style={{ marginBottom: 2 }}>Subjek</p>
                 <h2 id="sheet-title" className="title">{open.id}</h2>
                 <p className="muted" style={{ margin: '4px 0 0', fontSize: 15 }}>{open.n_images} foto</p>
               </div>

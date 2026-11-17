@@ -44,12 +44,10 @@ export default function Eigenfaces() {
       <section className="page-head">
         <div className="container">
           <Reveal>
-            <p className="eyebrow">Eigenfaces</p>
-            <h1 className="headline">Apa yang <em>dipelajari model?</em></h1>
+            <h1 className="headline">Apa yang <em>dipelajari aplikasi?</em></h1>
             <p className="lede">
-              Model tidak menyimpan foto mentah. Setiap foto disimpan sebagai mean face ditambah kombinasi linear dari
-              beberapa eigenface. Di halaman ini kamu bisa lihat mean face, eigenface teratas, dan berapa komponen yang
-              dipakai model.
+              Aplikasi tidak menghafal foto satu per satu. Aplikasi mempelajari wajah rata-rata, kemudian pola yang
+              paling membedakan satu wajah dari wajah lain. Pola tersebut disebut eigenface.
             </p>
           </Reveal>
         </div>
@@ -58,7 +56,7 @@ export default function Eigenfaces() {
       {error && (
         <div className="container" style={{ marginBottom: 32 }}>
           <Banner tone="error">
-            <strong>Eigenface belum bisa dimuat.</strong> {error}{' '}
+            <strong>Eigenface belum dapat dimuat.</strong> {error}{' '}
             <button type="button" className="btn btn-quiet" style={{ minHeight: 32, marginLeft: 8 }} onClick={() => setRetry((n) => n + 1)}>
               Coba lagi
             </button>
@@ -70,18 +68,16 @@ export default function Eigenfaces() {
         <div className="container mean-layout">
           <Reveal>
             {data ? (
-              <img className="face mean-face" src={data.mean_face} alt="Mean face, rata-rata semua wajah training" />
+              <img className="face mean-face" src={data.mean_face} alt="Wajah rata-rata dari semua foto" />
             ) : (
               <div className="face mean-face skeleton-dark" aria-busy="true" />
             )}
           </Reveal>
           <Reveal delay={120}>
-            <p className="eyebrow">Mean face</p>
-            <h2 className="headline">Rata-rata <em>semua wajah</em></h2>
+            <h2 className="headline">Wajah <em>rata-rata</em></h2>
             <p className="lede">
-              Gambar ini hasil rata-rata tiap piksel dari {status?.n_images ?? 'seluruh'} foto training, jadi wajar kalau
-              hasilnya buram. Sebelum diproses lebih lanjut, setiap foto dikurangi mean face ini supaya yang tersisa hanya
-              perbedaannya dari wajah rata-rata.
+              Gambar ini merupakan gabungan {status?.n_images ?? 'semua'} foto sehingga tampak buram. Setiap foto
+              dibandingkan dengan wajah ini agar aplikasi hanya memperhatikan bagian yang berbeda.
             </p>
           </Reveal>
         </div>
@@ -90,12 +86,10 @@ export default function Eigenfaces() {
       <section className="section">
         <div className="container">
           <Reveal>
-            <p className="eyebrow">Eigenface teratas</p>
-            <h2 className="headline">Arah variasi <em>terbesar</em></h2>
+            <h2 className="headline">Pola yang paling <em>membedakan</em></h2>
             <p className="lede" style={{ maxWidth: 720 }}>
-              Eigenface diurutkan dari nilai singular (σ) terbesar. Persentase di bawah tiap gambar adalah porsi variansi
-              yang ditangkap eigenface tersebut. Eigenface awal biasanya menangkap perbedaan pencahayaan dan bentuk kepala,
-              sedangkan yang belakangan menangkap detail kecil seperti alis atau bentuk mulut.
+              Pola diurutkan dari yang paling berpengaruh. Pola awal umumnya menangkap pencahayaan dan bentuk kepala,
+              sedangkan pola berikutnya menangkap detail seperti alis dan mulut.
             </p>
           </Reveal>
 
@@ -107,8 +101,8 @@ export default function Eigenfaces() {
                       <img className="face" src={e.image} alt={`Eigenface ke-${e.index}`} loading="lazy" />
                       <figcaption>
                         <span className="eigen-index">#{e.index}</span>
-                        <span className="eigen-meta">
-                          σ = {num(e.sigma)} · {pct((e.sigma * e.sigma) / data.singular_values.reduce((a, s) => a + s * s, 0))}
+                        <span className="eigen-meta" title={`σ = ${num(e.sigma)}`}>
+                          {pct((e.sigma * e.sigma) / data.singular_values.reduce((a, s) => a + s * s, 0))} pengaruh
                         </span>
                       </figcaption>
                     </figure>
@@ -124,33 +118,16 @@ export default function Eigenfaces() {
         <section className="section section-alt">
           <div className="container">
             <Reveal>
-              <p className="eyebrow">Memilih k</p>
-              <h2 className="headline">Berapa komponen yang <em>dipakai?</em></h2>
+              <h2 className="headline">Berapa pola yang <em>dipakai?</em></h2>
               <p className="lede" style={{ maxWidth: 720 }}>
-                Model memakai {k} dari {r} komponen yang tersedia. Grafik di bawah menunjukkan proporsi variansi η(k) yang
-                dipertahankan untuk tiap nilai k. Perlu diingat, η(k) bukan akurasi pengenalan.
+                Aplikasi memakai <strong>{k} pola</strong> (k = {k}) dari {r} pola yang tersedia. Jumlah ini cukup
+                untuk menyimpan {pct(eta[k - 1] ?? 0, 0)} variasi wajah.
+                {status?.build_time_s != null &&
+                  ` Seluruh proses pembelajaran memerlukan waktu ${num(status.build_time_s, 1)} detik.`}
               </p>
             </Reveal>
             <Reveal delay={120}>
               <div className="card chart-card">
-                <div className="stats light-stats chart-stats">
-                  <div className="stat">
-                    <div className="stat-value">{k}</div>
-                    <div className="stat-label">k yang dipakai</div>
-                  </div>
-                  <div className="stat">
-                    <div className="stat-value">{pct(eta[k - 1] ?? 0)}</div>
-                    <div className="stat-label">Variansi dipertahankan</div>
-                  </div>
-                  <div className="stat">
-                    <div className="stat-value">{r}</div>
-                    <div className="stat-label">Komponen tersedia (r)</div>
-                  </div>
-                  <div className="stat">
-                    <div className="stat-value">{pct(k / r)}</div>
-                    <div className="stat-label">k dibanding r</div>
-                  </div>
-                </div>
                 <EnergyChart eta={eta} k={k} />
                 <EnergyTable eta={eta} k={k} />
               </div>
@@ -200,12 +177,12 @@ function EnergyChart({ eta, k }: { eta: number[]; k: number }) {
 
   return (
     <div className="chart-wrap">
-      <p className="chart-title">Proporsi variansi η(k) untuk tiap nilai k</p>
+      <p className="chart-title">Persentase variasi wajah yang tersimpan menurut jumlah pola</p>
       <div className="chart-plot">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`Grafik proporsi variansi. Dengan k = ${kk}, variansi yang dipertahankan ${pct(eta[kk - 1])}.`}
+          aria-label={`Grafik variasi wajah yang tersimpan. Dengan ${kk} pola, tersimpan ${pct(eta[kk - 1])}.`}
           tabIndex={0}
           onPointerMove={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}
           onPointerLeave={() => setHover(null)}
@@ -245,7 +222,7 @@ function EnergyChart({ eta, k }: { eta: number[]; k: number }) {
             textAnchor={x(kk) > W * 0.7 ? 'end' : 'start'}
             className="chart-k-label"
           >
-            k = {kk} · {pct(eta[kk - 1])}
+            {kk} pola, {pct(eta[kk - 1], 0)}
           </text>
 
           {h && (
@@ -262,11 +239,11 @@ function EnergyChart({ eta, k }: { eta: number[]; k: number }) {
             aria-live="polite"
           >
             <strong>{pct(eta[h - 1], 2)}</strong>
-            <span>variansi pada k = {h}</span>
+            <span>tersimpan dengan {h} pola</span>
           </div>
         )}
       </div>
-      <p className="chart-note">Arahkan kursor ke grafik, atau klik grafiknya lalu pakai tombol panah kiri/kanan.</p>
+      <p className="chart-note">Arahkan kursor ke grafik, atau klik grafik lalu gunakan tombol panah kiri dan kanan.</p>
     </div>
   )
 }
@@ -280,8 +257,8 @@ function EnergyTable({ eta, k }: { eta: number[]; k: number }) {
       <table>
         <thead>
           <tr>
-            <th scope="col">k</th>
-            <th scope="col">Variansi η(k)</th>
+            <th scope="col">Jumlah pola (k)</th>
+            <th scope="col">Variasi tersimpan</th>
           </tr>
         </thead>
         <tbody>
