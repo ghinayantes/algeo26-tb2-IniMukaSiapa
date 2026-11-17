@@ -87,11 +87,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     bagian = []
     for e in exc.errors():
         nama = str(e["loc"][-1]) if e.get("loc") else "masukan"
-        if e["type"] == "value_error.missing":
+        if e["type"] == "missing":
             bagian.append(f"Field {nama} hilang, wajib diisi.")
         else:
             bagian.append(f"Field {nama} tidak valid: {e['msg']}")
-    return error_response(status_code=400, content=ErrorOut(code="INVALID_REQUEST", message=" ".join(bagian)).model_dump())
+    return error_response(400, "INVALID_REQUEST", " ".join(bagian))
 
 @app.exception_handler(Exception)
 async def unhandled_error_handler(request: Request, exc: Exception):
@@ -112,7 +112,7 @@ async def model_status(request: Request):
 async def subjects(request: Request):
     hasil = []
     for s in list_subjects():
-        hasil.append({"id": s["id"], "n_images": s["n_images"], "images": ["/api/images/train/" + p for p in s["images"]]})
+        hasil.append({"id": s["id"], "n_images": s["n_images"], "images": ["/api/images/" + p for p in s["images"]]})
     return hasil
 
 @app.post(
@@ -134,7 +134,7 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
     time_start = time.perf_counter()
     label, idx, dist = recognize(model, x)
     ms = (time.perf_counter() - time_start) * 1000.
-    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/train/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist)
+    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist)
 
 @app.post("/api/dataset/images", response_model=AddImagesOut, status_code=202)
 async def add_dataset_images(
@@ -144,9 +144,9 @@ async def add_dataset_images(
     files: list[UploadFile] = File(...),
 ):
     if mode not in ("new", "existing"):
-        raise ValueError("Mode harus 'new' atau 'existing'.")
+        raise InvalidRequestError("Mode harus 'new' atau 'existing'.")
     if len(files) > MAX_FILES_PER_REQUEST:
-        raise ValueError(f"Jumlah berkas per permintaan maksimal {MAX_FILES_PER_REQUEST}.")
+        raise InvalidRequestError(f"Jumlah berkas per permintaan maksimal {MAX_FILES_PER_REQUEST}.")
 
     files_data = []
     for f in files:
