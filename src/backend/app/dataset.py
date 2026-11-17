@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 DATA_DIR = TRAIN_DIR.parent
 SUBJECT_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")
-FORMAT_EXT = {"JPEG": ".jpg", "PNG": ".png"}
+FORMAT_EXT = {"JPEG": ".jpg", "MPO": ".jpg", "PNG": ".png"}
 
 
 class DatasetError(Exception):
