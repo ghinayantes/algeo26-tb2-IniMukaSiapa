@@ -1268,6 +1268,12 @@ a:hover {
   background: var(--bg);
   pointer-events: none;
 }
+.pixel-wind {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .grain {
   position: absolute;
   inset: -50%;
@@ -1327,6 +1333,7 @@ a:hover {
 
 .hero-stage {
   position: relative;
+  background: var(--bg);
 }
 .hero-stage > section {
   position: relative;

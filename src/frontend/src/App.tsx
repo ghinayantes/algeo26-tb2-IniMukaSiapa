@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { USE_MOCK } from './api/client'
+import PixelWind from './components/PixelWind'
 import { Banner, Nav } from './components/ui'
 import { ModelStatusProvider, useModelStatus } from './hooks/useModelStatus'
 import AddData from './pages/AddData'
@@ -13,6 +14,7 @@ const Theory = lazy(() => import('./pages/Theory'))
 function Backdrop() {
   return (
     <div className="backdrop" aria-hidden="true">
+      <PixelWind />
       <div className="grain" />
     </div>
   )
