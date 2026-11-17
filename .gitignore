@@ -3,5 +3,6 @@ dist/
 .venv/
 __pycache__/
 *.npz
-.venv/
 .DS_Store
+src/backend/data/cache/
+src/backend/data/.upload_*/
