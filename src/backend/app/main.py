@@ -10,7 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR
 from .dataset import read_upload, InvalidImageError, InvalidSubjectError, SubjectExistsError, SubjectNotFoundError, list_subjects
 from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize
-from .schemas import AddImagesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, SubjectOut
+from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, SubjectOut
+from .visual import eigenfaces_payload, query_images
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_FILES_PER_REQUEST = 20
@@ -134,7 +135,19 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
     time_start = time.perf_counter()
     label, idx, dist = recognize(model, x)
     ms = (time.perf_counter() - time_start) * 1000.
-    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist)
+    # gambar dibuat setelah pengukuran waktu, supaya elapsed_ms tetap murni waktu pengenalan
+    processed, reconstructed = query_images(model, x)
+    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist, processed_image=processed, reconstructed_image=reconstructed)
+
+
+@app.get(
+        "/api/eigenfaces",
+        response_model=EigenfacesOut,
+        responses={503: {"model": ErrorOut, "description": "Model belum siap"}},
+    )
+async def eigenfaces(request: Request):
+    model = request.app.state.store.require_model()
+    return eigenfaces_payload(model)
 
 @app.post("/api/dataset/images", response_model=AddImagesOut, status_code=202)
 async def add_dataset_images(

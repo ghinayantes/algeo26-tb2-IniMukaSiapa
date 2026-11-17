@@ -72,6 +72,9 @@ class RecognizeOut(BaseModel):
     model_version: int
     elapsed_ms: float
     threshold: Optional[float] = None
+    # data URL PNG 64x80: citra kueri setelah praproses, dan rekonstruksinya dari k eigenface
+    processed_image: Optional[str] = None
+    reconstructed_image: Optional[str] = None
     model_config = {
         "json_schema_extra": {
             "example": {
@@ -82,10 +85,37 @@ class RecognizeOut(BaseModel):
                 "k": 5,
                 "model_version": 1,
                 "elapsed_ms": 50.0,
-                "threshold": None
+                "threshold": None,
+                "processed_image": "data:image/png;base64,iVBORw0KGgo...",
+                "reconstructed_image": "data:image/png;base64,iVBORw0KGgo..."
             }
         }
     }
+
+class EigenfaceOut(BaseModel):
+    index: int  # 1 = eigenface dengan nilai singular terbesar
+    image: str  # data URL PNG, dinormalisasi min-maks
+    sigma: float
+
+
+class EigenfacesOut(BaseModel):
+    model_version: int
+    k: int
+    mean_face: str  # data URL PNG
+    eigenfaces: list[EigenfaceOut]  # maksimal 16 teratas
+    singular_values: list[float]  # semua r nilai singular, terurut menurun
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "model_version": 1,
+                "k": 50,
+                "mean_face": "data:image/png;base64,iVBORw0KGgo...",
+                "eigenfaces": [{"index": 1, "image": "data:image/png;base64,iVBORw0KGgo...", "sigma": 42.1}],
+                "singular_values": [42.1, 30.5, 21.7]
+            }
+        }
+    }
+
 
 class AddImagesOut(BaseModel):
     state: ModelState
