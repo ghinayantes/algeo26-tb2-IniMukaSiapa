@@ -13,11 +13,6 @@ const Theory = lazy(() => import('./pages/Theory'))
 function Backdrop() {
   return (
     <div className="backdrop" aria-hidden="true">
-      <span className="blob blob-deep" />
-      <span className="blob blob-teal" />
-      <span className="blob blob-cyan" />
-      <span className="blob blob-mist" />
-      <div className="vignette" />
       <div className="grain" />
     </div>
   )
@@ -49,7 +44,7 @@ function NotFound() {
       <div className="container">
         <h1 className="headline">Halaman ini <em>tidak ada.</em></h1>
         <p className="lede">
-          <Link to="/" className="link-arrow">Balik ke halaman utama</Link>
+          <Link to="/" className="link-arrow">Kembali ke halaman utama</Link>
         </p>
       </div>
     </section>
@@ -76,8 +71,8 @@ export default function App() {
         </main>
         <footer className="footer">
           <div className="container footer-inner">
-            <span>IniMukaSiapa · Tugas Besar 2 IF2123 Aljabar Linier dan Geometri</span>
-            <span>Eigenfaces, SVD, dan metode Jacobi, semuanya ditulis sendiri{USE_MOCK ? ' · sedang memakai data tiruan' : ''}</span>
+            <span>Tugas Besar 2 IF2123 Aljabar Linier dan Geometri</span>
+            {USE_MOCK && <span>Mode data tiruan</span>}
           </div>
         </footer>
       </ModelStatusProvider>

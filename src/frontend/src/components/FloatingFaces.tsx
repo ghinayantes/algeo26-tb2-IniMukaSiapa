@@ -47,12 +47,6 @@ export default function FloatingFaces() {
           <img src={`/hero/${t.file}`} alt="" loading="eager" decoding="async" />
         </div>
       ))}
-      <span className="float-chip" style={{ ...anchor('right', 150), top: 640 }}>
-        s43_03.jpg
-      </span>
-      <span className="float-chip" style={{ ...anchor('left', 150), top: 330 }}>
-        s09_02.jpg
-      </span>
     </div>
   )
 }
