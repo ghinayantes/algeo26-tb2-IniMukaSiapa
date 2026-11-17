@@ -9,11 +9,11 @@ import threading
 import logging
 
 from pathlib import Path
-from .config import DEFAULT_K, IMG_H, IMG_W, PIXEL_SCALE, TRAIN_DIR, CACHE_DIR
+from .config import DEFAULT_K, IMG_H, IMG_W, PIXEL_SCALE, CACHE_DIR, RESAMPLE
 from .linalg.pca import choose_k, fit_pca, nearest, project, project_matrix, validate_k
 from . import dataset as ds
 
-CACHE_FORMAT_VERSION = 1
+CACHE_FORMAT_VERSION = 2
 
 log = logging.getLogger(__name__)
 
@@ -89,11 +89,6 @@ def build_model(X, labels, k=None, target=None, paths=None, version=1, on_phase=
         version=version,
         build_time_s=time.perf_counter() - t0,
     )
-
-
-def build_model_from_folder(folder=TRAIN_DIR, k=None, target=None, version=1):
-    X, labels, paths = ds.load_files(ds.collect_training_files())
-    return build_model(X, labels, k=k, target=target, paths=paths, version=version)
 
 
 def recognize(model, x):
@@ -174,6 +169,7 @@ def dataset_fingerprint(files, data_root):
         "img_h": IMG_H,
         "img_w": IMG_W,
         "pixel_scale": PIXEL_SCALE,
+        "resample": int(RESAMPLE),
         "files": entries,
     }
     blob = json.dumps(payload, sort_keys=True).encode("utf-8")
@@ -215,6 +211,7 @@ class ModelStore:
             }
 
     def initialize(self):
+        ds.cleanup_temp()
         self._reserve()
         self._launch([], use_cache=True)
 
@@ -237,11 +234,6 @@ class ModelStore:
         if t is not None:
             t.join(timeout)
 
-    def initialize(self):
-        ds.cleanup_temp()
-        self._reserve()
-        self._launch([], use_cache=True)
-
     def _reserve(self):
         with self._lock:
             if self._state == "training":
@@ -263,10 +255,17 @@ class ModelStore:
         with self._lock:
             self._phase = phase
 
+    @staticmethod
+    def _cek_k_konfigurasi(k):
+        if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1:
+            raise ValueError(
+                f"Nilai k di konfigurasi tidak valid: {k!r}. Harus bilangan bulat >= 1."
+            )
+        return int(k)
+
     def _run(self, added, use_cache):
         try:
-            if not isinstance(self._k, int) or isinstance(self._k, bool) or self._k < 1:
-                raise ValueError(f"Nilai k di konfigurasi tidak valid: {self._k!r}" "(harus bilangan bulat >= 1).")
+            k = self._cek_k_konfigurasi(self._k)
             files = ds.collect_training_files()
             if not files:
                 with self._lock:
@@ -277,7 +276,7 @@ class ModelStore:
             fp = dataset_fingerprint(files, ds.DATA_DIR)
             if use_cache:
                 cached = load_model(self._cache_path, fp)
-                if cached is not None and cached.k == self._k:
+                if cached is not None and cached.k == k:
                     self._publish(cached)
                     return
 
@@ -285,7 +284,7 @@ class ModelStore:
             self._set_phase("memuat citra")
             X, labels, paths = ds.load_files(files)
             old = self._model
-            model = build_model(X, labels, k = self._k, paths = paths, version = old.version+1 if old else 1, on_phase = self._set_phase)
+            model = build_model(X, labels, k = k, paths = paths, version = old.version+1 if old else 1, on_phase = self._set_phase)
             model = replace(model, build_time_s = time.perf_counter() - t0)
 
             try:

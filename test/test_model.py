@@ -220,7 +220,7 @@ def test_cache_dipakai_dan_basi(data, monkeypatch):
     assert len(calls) == 1 and s2.status()["version"] == 1
     ready_store(data, k = 4)
     assert len(calls) == 2
-    (data / "train" / "s00_00.jpg").write_bytes(img_bytes(99, "JPEG"))
+    (data / "train" / "s00" / "s00_00.jpg").write_bytes(img_bytes(99, "JPEG"))
     ready_store(data, k=4)
     assert len(calls) == 3
 
@@ -344,3 +344,31 @@ def test_status_dan_recognize_saat_retrain(data, monkeypatch):
     assert "training" in states and "ready" in states
     assert versi == sorted(versi)
     assert s.status()["version"] == 2
+
+@pytest.mark.parametrize("nama,nilai", [
+    ("IMG_H", 99),
+    ("IMG_W", 99),
+    ("PIXEL_SCALE", 1.0),
+    ("RESAMPLE", Image.Resampling.NEAREST),
+])
+
+def test_sidik_jari_berubah_saat_config_berubah(data, monkeypatch, nama, nilai):
+    files = ds.collect_training_files()
+    fp1 = model_mod.dataset_fingerprint(files, ds.DATA_DIR)
+    monkeypatch.setattr(model_mod, nama, nilai)
+    fp2 = model_mod.dataset_fingerprint(files, ds.DATA_DIR)
+    assert fp1 != fp2
+
+def test_cache_dibangun_ulang_saat_resample_berubah(data, monkeypatch):
+    calls, real = [], model_mod.build_model
+    monkeypatch.setattr(model_mod, "build_model", lambda *a, **kw: (calls.append(1), real(*a, **kw))[1])
+    ready_store(data)
+    ready_store(data)
+    assert len(calls) == 1
+    monkeypatch.setattr(model_mod, "RESAMPLE", Image.Resampling.NEAREST)
+    ready_store(data)
+    assert len(calls) == 2
+
+def test_k_numpy_integer_diterima(data):
+    s = ready_store(data, k=np.int64(5))
+    assert s.status()["k"] == 5 and type(s.status()["k"]) is int 
