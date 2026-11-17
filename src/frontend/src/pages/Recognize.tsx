@@ -14,6 +14,9 @@ const fmt = (n: number, d = 4) => n.toLocaleString('id-ID', { maximumFractionDig
 
 const MAX_HISTORY = 8
 
+const navOffset = () =>
+  (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64) + 16
+
 // getUserMedia hanya ada di localhost atau HTTPS
 const cameraSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
@@ -131,13 +134,17 @@ export default function Recognize() {
     }
   }
 
-  // tunggu satu frame agar section hasil sudah ter-render
+  const seenRef = useRef<HTMLElement>(null)
+  const outputRef = useRef<HTMLDivElement>(null)
+  const showSeen = () => seenRef.current && smoothScrollTo(seenRef.current, { offset: navOffset() })
+
+  // tunggu satu frame agar kartu hasil sudah ter-render
   useEffect(() => {
     if (!result) return
     const id = requestAnimationFrame(() => {
-      const el = resultRef.current
-      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64
-      if (el) smoothScrollTo(el, { offset: nav })
+      // di layar sempit kedua panel bertumpuk, jadi langsung ke panel hasil
+      const el = window.matchMedia('(max-width: 820px)').matches ? outputRef.current : resultRef.current
+      if (el) smoothScrollTo(el, { offset: navOffset() })
     })
     return () => cancelAnimationFrame(id)
   }, [result])
@@ -171,168 +178,176 @@ export default function Recognize() {
           </div>
         </section>
 
-        <section className="section-tight" style={{ paddingTop: 16 }}>
-          <div className="container recognize-shell stack">
+        <section className="section-tight studio-wrap">
+          <div className="container">
             <Reveal delay={120}>
-              {camera ? (
-                <WebcamCapture onCapture={onCapture} onClose={() => setCamera(false)} />
-              ) : !file ? (
-                <>
-                  <Dropzone
-                    title="Letakkan foto wajah di sini"
-                    hint="Format PNG atau JPEG, maksimal 5 MB. Anda juga dapat menempelkan gambar dengan Ctrl+V. Foto Anda tidak disimpan."
-                    onFiles={pick}
-                  />
-                  {cameraSupported() && (
-                    <div className="camera-launch">
-                      <span className="muted">atau</span>
-                      <button type="button" className="btn btn-ghost" onClick={() => setCamera(true)}>
-                        Ambil foto dari kamera
-                      </button>
+              <section ref={resultRef} className="card studio" aria-label="Pengenalan wajah">
+                <div className="studio-panel">
+                  <h2 className="studio-title">Foto Anda</h2>
+                  {camera ? (
+                    <WebcamCapture onCapture={onCapture} onClose={() => setCamera(false)} />
+                  ) : !file ? (
+                    <>
+                      <Dropzone
+                        title="Letakkan foto wajah di sini"
+                        hint="Format PNG atau JPEG, maksimal 5 MB. Anda juga dapat menempelkan gambar dengan Ctrl+V. Foto Anda tidak disimpan."
+                        onFiles={pick}
+                      />
+                      {cameraSupported() && (
+                        <div className="camera-launch">
+                          <span className="muted">atau</span>
+                          <button type="button" className="btn btn-ghost" onClick={() => setCamera(true)}>
+                            Ambil foto dari kamera
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="studio-preview">
+                      {preview && <img className="face" src={preview} alt="Foto yang akan dikenali" />}
+                      <div className="preview-actions">
+                        {!result && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-lg btn-arrow"
+                            onClick={() => run()}
+                            disabled={loading || !ready}
+                          >
+                            {loading && <span className="spinner" />}
+                            {loading ? 'Mencari…' : 'Kenali'}
+                          </button>
+                        )}
+                        <button type="button" className="btn btn-quiet btn-lg" onClick={reset} disabled={loading}>
+                          {result ? 'Coba foto lain' : 'Ganti foto'}
+                        </button>
+                      </div>
                     </div>
                   )}
-                </>
-              ) : (
-                <div className="card preview-card">
-                  {preview && <img className="face" src={preview} alt="Foto yang akan dikenali" />}
-                  <div className="preview-meta">
-                    <h3>{loading ? 'Sedang mencari…' : 'Foto siap dikenali'}</h3>
-                    <div className="preview-actions">
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-lg btn-arrow"
-                        onClick={() => run()}
-                        disabled={loading || !ready}
-                      >
-                        {loading && <span className="spinner" />}
-                        {loading ? 'Mencari…' : 'Kenali'}
-                      </button>
-                      <button type="button" className="btn btn-quiet btn-lg" onClick={reset} disabled={loading}>
-                        Ganti foto
-                      </button>
-                    </div>
-                  </div>
                 </div>
-              )}
+
+                <div ref={outputRef} className="studio-panel studio-output" aria-live="polite">
+                  <h2 className="studio-title">Hasil pengenalan</h2>
+                  {result ? (
+                    <div className="studio-result">
+                      <div className="studio-match">
+                        {result.matched_image ? (
+                          <img className="face" src={result.matched_image} alt={`Foto ${result.label ?? ''} di dataset`} />
+                        ) : (
+                          <div className="face" />
+                        )}
+                        <div>
+                          {result.status === 'recognized' ? (
+                            <p className="result-answer">
+                              <span className="result-kicker">Ini muka</span>
+                              <span className="result-label">{result.label}</span>
+                            </p>
+                          ) : (
+                            <>
+                              <p className="result-answer">
+                                <span className="result-kicker">Ini muka</span>
+                                <span className="result-label result-label-unknown">belum dikenal</span>
+                              </p>
+                              <p className="result-note">Orang ini kemungkinan belum terdaftar di dataset.</p>
+                            </>
+                          )}
+                          {/* jarak wajib ditampilkan menurut spesifikasi */}
+                          <p className="result-note">
+                            Jarak <strong>{fmt(result.distance, 2)}</strong>
+                            <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>
+                          </p>
+                          <p className="result-time">
+                            Pencarian selesai dalam {Math.max(1, Math.round(result.elapsed_ms))} ms.
+                          </p>
+                          {result.label && (
+                            <Link className="link-arrow studio-more" to={`/galeri?subjek=${encodeURIComponent(result.label)}`}>
+                              Foto {result.label} lainnya
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                      {result.processed_image && (
+                        <button type="button" className="studio-cue" onClick={showSeen}>
+                          <span>
+                            <strong>Lihat uraian proses gambarnya</strong>
+                            <span className="muted">Bagaimana sistem membaca foto Anda, langkah demi langkah.</span>
+                          </span>
+                          <span className="studio-cue-arrow" aria-hidden="true">↓</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={`studio-empty ${loading ? 'is-loading' : ''}`}>
+                      <svg viewBox="0 0 160 160" aria-hidden="true">
+                        {[76, 58, 40, 22].map((r) => (
+                          <circle key={r} cx="80" cy="80" r={r} />
+                        ))}
+                      </svg>
+                      <p>
+                        {loading
+                          ? 'Sedang mencari wajah yang paling mirip…'
+                          : file
+                            ? 'Tekan Kenali untuk mulai mencari.'
+                            : 'Hasil pengenalan akan tampil di sini.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </section>
             </Reveal>
 
-            {blockedReason && file && <Banner tone="warn">{blockedReason}</Banner>}
-            {status?.state === 'training' && (
-              <Banner tone="info">
-                Foto baru sedang diproses. Anda tetap dapat mencari, tetapi hasilnya masih memakai data sebelumnya.
-              </Banner>
-            )}
-            {error && (
-              <Banner tone="error" onClose={() => setError(null)}>
-                {error}
-              </Banner>
-            )}
+            <div className="studio-below stack">
+              {blockedReason && file && <Banner tone="warn">{blockedReason}</Banner>}
+              {status?.state === 'training' && (
+                <Banner tone="info">
+                  Foto baru sedang diproses. Anda tetap dapat mencari, tetapi hasilnya masih memakai data sebelumnya.
+                </Banner>
+              )}
+              {error && (
+                <Banner tone="error" onClose={() => setError(null)}>
+                  {error}
+                </Banner>
+              )}
 
-            {history.length > 0 && (
-              <div className="card history">
-                <div className="history-head">
-                  <h3 className="history-title">
-                    Pencarian sebelumnya
-                  </h3>
-                  <button type="button" className="history-clear" onClick={clearHistory}>
-                    Hapus
-                  </button>
+              {history.length > 0 && (
+                <div className="card history">
+                  <div className="history-head">
+                    <h3 className="history-title">Pencarian sebelumnya</h3>
+                    <button type="button" className="history-clear" onClick={clearHistory}>
+                      Hapus
+                    </button>
+                  </div>
+                  <ul className="history-list">
+                    {history.map((h) => (
+                      <li key={h.id}>
+                        <button
+                          type="button"
+                          className={`history-item ${result === h.result ? 'history-active' : ''}`}
+                          onClick={() => restore(h)}
+                          disabled={loading}
+                          title="Tampilkan lagi hasil ini"
+                        >
+                          <img className="history-thumb" src={h.thumb} alt="" />
+                          <span className="history-text">
+                            <span className="history-label">
+                              {h.result.status === 'recognized' ? h.result.label : 'Belum dikenal'}
+                            </span>
+                            <span className="history-meta">
+                              {h.at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="history-list">
-                  {history.map((h) => (
-                    <li key={h.id}>
-                      <button
-                        type="button"
-                        className={`history-item ${result === h.result ? 'history-active' : ''}`}
-                        onClick={() => restore(h)}
-                        disabled={loading}
-                        title="Tampilkan lagi hasil ini"
-                      >
-                        <img className="history-thumb" src={h.thumb} alt="" />
-                        <span className="history-text">
-                          <span className="history-label">
-                            {h.result.status === 'recognized' ? h.result.label : 'Belum dikenal'}
-                          </span>
-                          <span className="history-meta">
-                            {h.at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </section>
-
       </div>
 
-      {result && (
-        <section ref={resultRef} className="dark result" aria-live="polite">
-          <div className="container center result-grid">
-            <Reveal className="result-head">
-              {result.status === 'recognized' ? (
-                <h2 className="result-answer">
-                  <span className="result-kicker">Ini muka</span>
-                  <span className="result-label">{result.label}</span>
-                </h2>
-              ) : (
-                <>
-                  <h2 className="result-answer">
-                    <span className="result-kicker">Ini muka</span>
-                    <span className="result-label result-label-unknown">belum dikenal</span>
-                  </h2>
-                  <p className="result-note">Orang ini kemungkinan belum terdaftar di dataset.</p>
-                </>
-              )}
-            </Reveal>
-
-            <Reveal delay={150} className="result-media">
-              <div className="result-compare">
-                <figure>
-                  {preview && <img className="face" src={preview} alt="Foto yang Anda unggah" />}
-                  <figcaption>Foto Anda</figcaption>
-                </figure>
-                <div className="result-link" aria-hidden="true">
-                  <span className="result-link-line" />
-                  paling dekat
-                </div>
-                <figure>
-                  {result.matched_image ? (
-                    <img className="face" src={result.matched_image} alt={`Citra pembanding ${result.label ?? ''}`} />
-                  ) : (
-                    <div className="face" />
-                  )}
-                  <figcaption>Foto paling mirip di dataset</figcaption>
-                </figure>
-              </div>
-            </Reveal>
-
-            <Reveal delay={250} className="result-meta">
-              {/* jarak wajib ditampilkan menurut spesifikasi */}
-              <p className="result-note">
-                Jarak <strong>{fmt(result.distance, 2)}</strong>
-                <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>
-              </p>
-              <div className="result-actions">
-                <button type="button" className="btn btn-primary" onClick={reset}>
-                  Coba foto lain
-                </button>
-                {result.label && (
-                  <Link className="link-arrow" to={`/galeri?subjek=${encodeURIComponent(result.label)}`}>
-                    Foto {result.label} lainnya
-                  </Link>
-                )}
-              </div>
-              <p className="result-time">Pencarian selesai dalam {Math.max(1, Math.round(result.elapsed_ms))} ms.</p>
-            </Reveal>
-          </div>
-        </section>
-      )}
-
       {result?.processed_image && result.reconstructed_image && (
-        <section className="section-tight seen" aria-labelledby="seen-title">
+        <section ref={seenRef} className="section-tight seen" aria-labelledby="seen-title">
           <div className="container">
             <Reveal className="center">
               <h2 id="seen-title" className="title">

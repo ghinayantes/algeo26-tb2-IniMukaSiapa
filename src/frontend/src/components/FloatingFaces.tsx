@@ -8,7 +8,7 @@ interface Tile {
   delay: number
 }
 
-const COLUMN_HALF = 380
+const COLUMN_HALF = 540
 
 const TILES: Tile[] = [
   { file: 's02_02.jpg', side: 'left', off: 170, y: 40, w: 84, dur: 9, delay: 0 },
