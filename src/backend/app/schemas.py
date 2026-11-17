@@ -16,7 +16,6 @@ ErrorCode = Literal[
     "INTERNAL_ERROR",
 ]
 
-# Skema respons
 class ModelStatus(BaseModel):
     state: ModelState
     phase: Optional[str] = None
@@ -72,7 +71,7 @@ class RecognizeOut(BaseModel):
     model_version: int
     elapsed_ms: float
     threshold: Optional[float] = None
-    # data URL PNG 64x80: citra kueri setelah praproses, dan rekonstruksinya dari k eigenface
+    # data URL PNG 64x80
     processed_image: Optional[str] = None
     reconstructed_image: Optional[str] = None
     model_config = {
@@ -93,8 +92,8 @@ class RecognizeOut(BaseModel):
     }
 
 class EigenfaceOut(BaseModel):
-    index: int  # 1 = eigenface dengan nilai singular terbesar
-    image: str  # data URL PNG, dinormalisasi min-maks
+    index: int  # 1 = nilai singular terbesar
+    image: str  # data URL PNG
     sigma: float
 
 
@@ -102,8 +101,8 @@ class EigenfacesOut(BaseModel):
     model_version: int
     k: int
     mean_face: str  # data URL PNG
-    eigenfaces: list[EigenfaceOut]  # maksimal 16 teratas
-    singular_values: list[float]  # semua r nilai singular, terurut menurun
+    eigenfaces: list[EigenfaceOut]  # maksimal 16
+    singular_values: list[float]  # semua r, menurun
     model_config = {
         "json_schema_extra": {
             "example": {

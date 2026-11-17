@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-// Rasio sama dengan citra training (64×80), supaya wajah tidak ikut terpotong saat di-resize.
+// sama dengan rasio citra training 64×80
 const ASPECT = 4 / 5
 
 function cameraError(e: unknown): string {
@@ -45,7 +45,6 @@ export default function WebcamCapture({
   const snap = useCallback(() => {
     const v = video.current
     if (!v || !v.videoWidth) return
-    // potong bagian tengah frame ke rasio 4:5
     let sw = v.videoWidth
     let sh = v.videoHeight
     if (sw / sh > ASPECT) sw = Math.round(sh * ASPECT)
@@ -63,14 +62,13 @@ export default function WebcamCapture({
     }, 'image/png')
   }, [onCapture])
 
-  // Spasi = ambil foto (kecuali sedang mengetik di input)
   useEffect(() => {
     if (!ready || error) return
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat) return
       const t = e.target as HTMLElement | null
       if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return
-      e.preventDefault() // cegah halaman ikut scroll / tombol yang sedang fokus ikut terklik
+      e.preventDefault() // cegah scroll dan klik tombol yang sedang fokus
       snap()
     }
     window.addEventListener('keydown', onKey)

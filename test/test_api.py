@@ -588,7 +588,7 @@ def test_recognize_menyertakan_gambar_konversi(klien):
     data = ke_bytes(citra_subjek(2, 8))
     out = kenali(klien, data).json()
     olah = dari_data_url(out["processed_image"])
-    # gambar praproses harus sama dengan yang benar-benar dipakai model (selisih pembulatan <= 1)
+    # toleransi 1 untuk pembulatan
     harapan = np.rint(vector_to_image(load_image(data)) * 255)
     assert np.abs(olah - harapan).max() <= 1
     rekon = dari_data_url(out["reconstructed_image"])
@@ -596,7 +596,6 @@ def test_recognize_menyertakan_gambar_konversi(klien):
 
 
 def test_rekonstruksi_konsisten_dengan_proyeksi():
-    # c dari rekonstruksi harus sama dengan c dari citra asli: x_hat sudah berada di ruang k eigenface
     from app.linalg.pca import project
     from app.model import build_model
     from app.visual import reconstruct

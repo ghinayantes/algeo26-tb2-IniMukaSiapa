@@ -14,7 +14,7 @@ const fmt = (n: number, d = 4) => n.toLocaleString('id-ID', { maximumFractionDig
 
 const MAX_HISTORY = 8
 
-// getUserMedia hanya ada di konteks aman (localhost atau HTTPS)
+// getUserMedia hanya ada di localhost atau HTTPS
 const cameraSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 interface HistoryEntry {
@@ -25,7 +25,6 @@ interface HistoryEntry {
   at: Date
 }
 
-// Ambil berkas gambar pertama dari clipboard (Ctrl+V / Cmd+V).
 function imageFromClipboard(e: ClipboardEvent): File | null {
   for (const item of Array.from(e.clipboardData?.items ?? [])) {
     if (item.kind !== 'file' || !item.type.startsWith('image/')) continue
@@ -84,7 +83,6 @@ export default function Recognize() {
     return () => window.removeEventListener('paste', onPaste)
   }, [loading, pick])
 
-  // bebaskan semua object URL thumbnail saat keluar dari halaman
   useEffect(() => {
     const set = thumbs.current
     return () => set.forEach((u) => URL.revokeObjectURL(u))
@@ -133,7 +131,7 @@ export default function Recognize() {
     }
   }
 
-  // Begitu hasil muncul, scroll halus ke bagian hasil (tunggu satu frame supaya section sudah ter-render)
+  // tunggu satu frame agar section hasil sudah ter-render
   useEffect(() => {
     if (!result) return
     const id = requestAnimationFrame(() => {
@@ -144,7 +142,7 @@ export default function Recognize() {
     return () => cancelAnimationFrame(id)
   }, [result])
 
-  // Foto dari kamera langsung dikenali, jadi alurnya cukup: Spasi -> hasil.
+  // foto kamera langsung dikenali
   const onCapture = useCallback(
     (f: File) => {
       pick([f])
@@ -312,7 +310,7 @@ export default function Recognize() {
             </Reveal>
 
             <Reveal delay={250} className="result-meta">
-              {/* Jarak wajib tampil (spesifikasi), jadi disajikan sebagai satu kalimat yang bisa dipahami. */}
+              {/* jarak wajib ditampilkan menurut spesifikasi */}
               <p className="result-note">
                 Jarak <strong>{fmt(result.distance, 2)}</strong>
                 <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>

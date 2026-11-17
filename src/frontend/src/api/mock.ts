@@ -47,7 +47,7 @@ export async function getSubjects(): Promise<Subject[]> {
   return subjects.map((s) => ({ ...s, images: [...s.images] }))
 }
 
-// Perkiraan kasar di browser untuk mode tiruan: hitam putih 64×80, dan versi buram sebagai "rekonstruksi".
+// perkiraan kasar untuk mode tiruan; rekonstruksi asli hanya ada di backend
 async function mockConversions(file: File): Promise<[string, string] | [null, null]> {
   try {
     const bmp = await createImageBitmap(file)

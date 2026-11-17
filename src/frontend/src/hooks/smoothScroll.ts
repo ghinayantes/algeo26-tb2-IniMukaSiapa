@@ -1,5 +1,4 @@
-// Scroll halus dengan easing sendiri. Smooth scroll bawaan browser tidak bisa diatur
-// durasinya dan sering terasa patah untuk jarak jauh.
+// smooth scroll bawaan browser tidak bisa diatur durasi dan easing-nya
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
@@ -19,11 +18,10 @@ export function smoothScrollTo(el: HTMLElement, { offset = 0 } = {}) {
     return
   }
 
-  // durasi ikut jarak: 450 ms untuk dekat, maksimal 1000 ms untuk jauh
   const duration = Math.min(1000, Math.max(450, Math.abs(distance) * 0.6))
   const html = document.documentElement
   const prevBehavior = html.style.scrollBehavior
-  html.style.scrollBehavior = 'auto' // matikan smooth CSS supaya tidak bentrok tiap frame
+  html.style.scrollBehavior = 'auto' // smooth CSS akan bentrok dengan scroll per frame
 
   let raf = 0
   let t0: number | null = null
@@ -35,7 +33,7 @@ export function smoothScrollTo(el: HTMLElement, { offset = 0 } = {}) {
     window.removeEventListener('keydown', stop)
     if (cancelCurrent === stop) cancelCurrent = null
   }
-  // pengguna ikut scroll sendiri -> animasi berhenti, tidak dilawan
+  // berhenti jika pengguna ikut scroll
   window.addEventListener('wheel', stop, { passive: true })
   window.addEventListener('touchstart', stop, { passive: true })
   window.addEventListener('keydown', stop)

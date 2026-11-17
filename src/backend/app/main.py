@@ -17,10 +17,10 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_FILES_PER_REQUEST = 20
 
 class FileTooLargeError(Exception):
-    """Berkas lebih dari 5 MB (413). Hanya dipakai di main.py."""
+    pass
 
 class InvalidRequestError(Exception):
-    """Permintaan tidak valid (400). Hanya dipakai di main.py."""
+    pass
 
 ERROR_TABLE = {
     InvalidImageError: (400, "INVALID_IMAGE"),
@@ -70,7 +70,6 @@ app.openapi = custom_openapi
 
 app.mount("/api/images/train", StaticFiles(directory=TRAIN_DIR, check_dir=False), name="img-train")
 app.mount("/api/images/added", StaticFiles(directory=ADDED_DIR, check_dir=False), name="img-added")
-# Untuk ngakses berkas di folder data/train, ex: /api/images/train/s01_01.jpg
 
 def error_response(status: int, code: str, message: str) -> JSONResponse:
     body = ErrorOut(error=ErrorBody(code=code, message=message)).model_dump()
@@ -126,16 +125,16 @@ async def subjects(request: Request):
         },
     )
 async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
-    data = await file.read(MAX_FILE_BYTES + 1)  # baca sampai 5 MB + 1 byte
+    data = await file.read(MAX_FILE_BYTES + 1)  # +1 byte untuk mendeteksi berkas yang melebihi batas
     if len(data) > MAX_FILE_BYTES:
         raise FileTooLargeError(f"Berkas {file.filename} lebih dari 5 MB.")
     store = request.app.state.store
-    x, _ = read_upload(data)  # nentuin format
+    x, _ = read_upload(data)
     model = store.require_model()
     time_start = time.perf_counter()
     label, idx, dist = recognize(model, x)
     ms = (time.perf_counter() - time_start) * 1000.
-    # gambar dibuat setelah pengukuran waktu, supaya elapsed_ms tetap murni waktu pengenalan
+    # dibuat setelah pengukuran agar elapsed_ms murni waktu pengenalan
     processed, reconstructed = query_images(model, x)
     return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist, processed_image=processed, reconstructed_image=reconstructed)
 
