@@ -4,11 +4,13 @@ import { errorMessage, recognize, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
 import FloatingFaces from '../components/FloatingFaces'
 import PipelineSim from '../components/PipelineSim'
+import SubjectDirectory from '../components/SubjectDirectory'
 import WebcamCapture from '../components/WebcamCapture'
 import { Banner, Dropzone, Reveal } from '../components/ui'
 import { useObjectUrl } from '../hooks/useObjectUrl'
 import { smoothScrollTo } from '../hooks/smoothScroll'
 import { useModelStatus } from '../hooks/useModelStatus'
+import { useSubjects } from '../hooks/useSubjects'
 
 const fmt = (n: number, d = 4) => n.toLocaleString('id-ID', { maximumFractionDigits: d, minimumFractionDigits: d })
 
@@ -383,6 +385,8 @@ export default function Recognize() {
         </section>
       )}
 
+      <RegisteredSubjects />
+
       <section className="section dark">
         <div className="container">
           <Reveal className="center">
@@ -431,19 +435,13 @@ export default function Recognize() {
       <section className="section section-alt">
         <div className="container center">
           <Reveal>
-            <h2 className="headline">Dari mana <em>datanya?</em></h2>
+            <h2 className="headline">Ingin menambah <em>wajah?</em></h2>
             <p className="lede">
-              {status && status.n_subjects > 0
-                ? `Saat ini aplikasi mengenali ${status.n_subjects} orang dari ${status.n_images} foto. `
-                : ''}
-              Foto-foto tersebut berasal dari Georgia Tech Face Database dan dari unggahan melalui halaman Tambah Data.
+              Foto baru langsung dipelajari tanpa perlu memulai ulang aplikasi, lalu dipakai pada pengenalan berikutnya.
             </p>
           </Reveal>
           <Reveal delay={200}>
             <div style={{ marginTop: 36, display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link to="/galeri" className="link-arrow">
-                Lihat semua wajah
-              </Link>
               <Link to="/tambah" className="link-arrow">
                 Tambah wajah baru
               </Link>
@@ -455,5 +453,30 @@ export default function Recognize() {
         </div>
       </section>
     </>
+  )
+}
+
+const HOME_SUBJECT_LIMIT = 20
+
+function RegisteredSubjects() {
+  const { subjects, error, reload, total } = useSubjects()
+  return (
+    <section className="section-tight" aria-labelledby="subjects-title">
+      <div className="container">
+        <Reveal>
+          <h2 id="subjects-title" className="headline">Wajah yang sudah <em>terdaftar</em></h2>
+          <p className="lede">
+            {subjects
+              ? `Saat ini aplikasi mengenali ${subjects.length} orang dari ${total} foto. `
+              : 'Sedang memuat daftar wajah… '}
+            Foto-foto tersebut berasal dari Georgia Tech Face Database dan dari unggahan melalui halaman Tambah Data.
+            Pilih salah satu untuk melihat semua fotonya.
+          </p>
+        </Reveal>
+        <div style={{ marginTop: 32 }}>
+          <SubjectDirectory subjects={subjects} error={error} onRetry={reload} limit={HOME_SUBJECT_LIMIT} />
+        </div>
+      </div>
+    </section>
   )
 }
