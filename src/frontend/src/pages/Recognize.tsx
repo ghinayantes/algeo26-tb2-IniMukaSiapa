@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage, recognize, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
 import FloatingFaces from '../components/FloatingFaces'
+import NightSky from '../components/NightSky'
 import PipelineSim from '../components/PipelineSim'
 import SubjectDirectory from '../components/SubjectDirectory'
 import WebcamCapture from '../components/WebcamCapture'
@@ -170,6 +171,7 @@ export default function Recognize() {
   return (
     <>
       <div className="hero-stage">
+        <NightSky />
         <FloatingFaces />
         <section className="hero">
           <div className="container">
