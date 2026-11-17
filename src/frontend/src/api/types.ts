@@ -27,6 +27,10 @@ export interface RecognizeResult {
   model_version: number
   elapsed_ms: number
   threshold: number | null
+  /** Data URL PNG 64×80: foto setelah praproses (hitam putih, diperkecil). */
+  processed_image?: string | null
+  /** Data URL PNG 64×80: wajah yang dibangun ulang dari k eigenface. */
+  reconstructed_image?: string | null
 }
 
 export interface AddImagesResult {

@@ -4,14 +4,14 @@ import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult,
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 function faceSvg(seed: number): string {
-  const hue = 185 + ((seed * 7) % 25)
+  const hue = 220
   const tone = 30 + ((seed * 13) % 40)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 80">
 <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="hsl(${hue} 18% 22%)"/><stop offset="1" stop-color="hsl(${hue} 14% 10%)"/></linearGradient></defs>
+<stop offset="0" stop-color="hsl(${hue} 4% 20%)"/><stop offset="1" stop-color="hsl(${hue} 4% 11%)"/></linearGradient></defs>
 <rect width="64" height="80" fill="url(#g)"/>
-<ellipse cx="32" cy="34" rx="15" ry="19" fill="hsl(${hue} 10% ${tone + 20}%)"/>
-<path d="M8 80c2-16 12-22 24-22s22 6 24 22z" fill="hsl(${hue} 10% ${tone}%)"/>
+<ellipse cx="32" cy="34" rx="15" ry="19" fill="hsl(${hue} 3% ${tone + 20}%)"/>
+<path d="M8 80c2-16 12-22 24-22s22 6 24 22z" fill="hsl(${hue} 3% ${tone}%)"/>
 </svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
@@ -47,7 +47,32 @@ export async function getSubjects(): Promise<Subject[]> {
   return subjects.map((s) => ({ ...s, images: [...s.images] }))
 }
 
+// Perkiraan kasar di browser untuk mode tiruan: hitam putih 64×80, dan versi buram sebagai "rekonstruksi".
+async function mockConversions(file: File): Promise<[string, string] | [null, null]> {
+  try {
+    const bmp = await createImageBitmap(file)
+    const c = document.createElement('canvas')
+    c.width = 64
+    c.height = 80
+    const g = c.getContext('2d')!
+    const s = Math.max(64 / bmp.width, 80 / bmp.height)
+    g.filter = 'grayscale(1)'
+    g.drawImage(bmp, (64 - bmp.width * s) / 2, (80 - bmp.height * s) / 2, bmp.width * s, bmp.height * s)
+    const processed = c.toDataURL('image/png')
+    const r = document.createElement('canvas')
+    r.width = 64
+    r.height = 80
+    const rg = r.getContext('2d')!
+    rg.filter = 'blur(2.2px) contrast(0.85)'
+    rg.drawImage(c, 0, 0)
+    return [processed, r.toDataURL('image/png')]
+  } catch {
+    return [null, null]
+  }
+}
+
 export async function recognize(file: File): Promise<RecognizeResult> {
+  const [processed_image, reconstructed_image] = await mockConversions(file)
   await sleep(700)
   if (status.state === 'empty') throw new ApiError('MODEL_NOT_READY', 'Model belum siap.', 503)
   const idx = file.size % subjects.length
@@ -61,6 +86,8 @@ export async function recognize(file: File): Promise<RecognizeResult> {
     model_version: status.version,
     elapsed_ms: 8 + (file.size % 90) / 10,
     threshold: null,
+    processed_image,
+    reconstructed_image,
   }
 }
 

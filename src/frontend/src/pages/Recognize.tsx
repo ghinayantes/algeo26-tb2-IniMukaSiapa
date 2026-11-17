@@ -1,14 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage, recognize, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
 import FloatingFaces from '../components/FloatingFaces'
 import PipelineSim from '../components/PipelineSim'
+import WebcamCapture from '../components/WebcamCapture'
 import { Banner, Dropzone, Reveal } from '../components/ui'
 import { useObjectUrl } from '../hooks/useObjectUrl'
+import { smoothScrollTo } from '../hooks/smoothScroll'
 import { useModelStatus } from '../hooks/useModelStatus'
 
 const fmt = (n: number, d = 4) => n.toLocaleString('id-ID', { maximumFractionDigits: d, minimumFractionDigits: d })
+
+const MAX_HISTORY = 8
+
+// getUserMedia hanya ada di konteks aman (localhost atau HTTPS)
+const cameraSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+
+interface HistoryEntry {
+  id: number
+  file: File
+  thumb: string
+  result: RecognizeResult
+  at: Date
+}
+
+// Ambil berkas gambar pertama dari clipboard (Ctrl+V / Cmd+V).
+function imageFromClipboard(e: ClipboardEvent): File | null {
+  for (const item of Array.from(e.clipboardData?.items ?? [])) {
+    if (item.kind !== 'file' || !item.type.startsWith('image/')) continue
+    const f = item.getAsFile()
+    if (!f) continue
+    const ext = f.type === 'image/jpeg' ? 'jpg' : f.type.replace('image/', '')
+    return new File([f], `tempel-${Date.now()}.${ext}`, { type: f.type })
+  }
+  return null
+}
 
 export default function Recognize() {
   const { status } = useModelStatus()
@@ -17,19 +44,22 @@ export default function Recognize() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<RecognizeResult | null>(null)
   const [simStage, setSimStage] = useState(0)
+  const [camera, setCamera] = useState(false)
+  const [history, setHistory] = useState<HistoryEntry[]>([])
+  const thumbs = useRef(new Set<string>())
   const preview = useObjectUrl(file)
   const resultRef = useRef<HTMLElement>(null)
 
   const ready = status?.state === 'ready' || status?.state === 'training'
   const blockedReason = !status
-    ? 'Sedang mengecek kesiapan model…'
+    ? 'Sedang memeriksa kesiapan aplikasi…'
     : status.state === 'empty'
-      ? 'Model masih dibangun untuk pertama kalinya. Tunggu sebentar.'
+      ? 'Aplikasi sedang menyiapkan data untuk pertama kalinya. Mohon tunggu sebentar.'
       : status.state === 'error'
-        ? `Model gagal dibangun${status.message ? `: ${status.message}` : '. Cek log backend.'}`
+        ? `Data gagal disiapkan${status.message ? `: ${status.message}` : '. Periksa log server.'}`
         : null
 
-  const pick = (files: File[]) => {
+  const pick = useCallback((files: File[]) => {
     const f = files[0]
     const bad = validateImageFile(f)
     if (bad) {
@@ -38,15 +68,64 @@ export default function Recognize() {
     }
     setError(null)
     setResult(null)
+    setCamera(false)
     setFile(f)
+  }, [])
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (loading) return
+      const f = imageFromClipboard(e)
+      if (!f) return
+      e.preventDefault()
+      pick([f])
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [loading, pick])
+
+  // bebaskan semua object URL thumbnail saat keluar dari halaman
+  useEffect(() => {
+    const set = thumbs.current
+    return () => set.forEach((u) => URL.revokeObjectURL(u))
+  }, [])
+
+  const remember = (f: File, r: RecognizeResult) => {
+    const thumb = URL.createObjectURL(f)
+    thumbs.current.add(thumb)
+    setHistory((h) => {
+      const next = [{ id: Date.now(), file: f, thumb, result: r, at: new Date() }, ...h]
+      for (const old of next.slice(MAX_HISTORY)) {
+        URL.revokeObjectURL(old.thumb)
+        thumbs.current.delete(old.thumb)
+      }
+      return next.slice(0, MAX_HISTORY)
+    })
   }
 
-  const run = async () => {
-    if (!file) return
+  const clearHistory = () => {
+    history.forEach((h) => {
+      URL.revokeObjectURL(h.thumb)
+      thumbs.current.delete(h.thumb)
+    })
+    setHistory([])
+  }
+
+  const restore = (h: HistoryEntry) => {
+    setCamera(false)
+    setError(null)
+    setFile(h.file)
+    setResult(h.result)
+  }
+
+  const run = async (f: File | null = file) => {
+    if (!f) return
     setLoading(true)
     setError(null)
     try {
-      setResult(await recognize(file))
+      const r = await recognize(f)
+      setResult(r)
+      remember(f, r)
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -54,9 +133,26 @@ export default function Recognize() {
     }
   }
 
+  // Begitu hasil muncul, scroll halus ke bagian hasil (tunggu satu frame supaya section sudah ter-render)
   useEffect(() => {
-    if (result) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (!result) return
+    const id = requestAnimationFrame(() => {
+      const el = resultRef.current
+      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64
+      if (el) smoothScrollTo(el, { offset: nav })
+    })
+    return () => cancelAnimationFrame(id)
   }, [result])
+
+  // Foto dari kamera langsung dikenali, jadi alurnya cukup: Spasi -> hasil.
+  const onCapture = useCallback(
+    (f: File) => {
+      pick([f])
+      if (!validateImageFile(f) && ready) void run(f)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pick, ready],
+  )
 
   const reset = () => {
     setFile(null)
@@ -71,12 +167,8 @@ export default function Recognize() {
         <section className="hero">
           <div className="container">
             <Reveal>
-              <p className="eyebrow">Pengenalan wajah · Eigenfaces</p>
               <h1 className="display">Ini muka <em>siapa?</em></h1>
-              <p className="lede">
-                Unggah satu foto wajah, lalu sistem mencari orang yang paling mirip di dataset. Prosesnya cuma butuh
-                beberapa milidetik.
-              </p>
+              <p className="lede">Unggah satu foto wajah. Kami akan mencarikan orang yang paling mirip.</p>
             </Reveal>
           </div>
         </section>
@@ -84,28 +176,34 @@ export default function Recognize() {
         <section className="section-tight" style={{ paddingTop: 16 }}>
           <div className="container recognize-shell stack">
             <Reveal delay={120}>
-              {!file ? (
-                <Dropzone
-                  title="Taruh foto wajah di sini"
-                  hint="PNG atau JPEG, maksimal 5 MB. Foto ini hanya dipakai untuk mencari, tidak ikut disimpan."
-                  onFiles={pick}
-                />
+              {camera ? (
+                <WebcamCapture onCapture={onCapture} onClose={() => setCamera(false)} />
+              ) : !file ? (
+                <>
+                  <Dropzone
+                    title="Letakkan foto wajah di sini"
+                    hint="Format PNG atau JPEG, maksimal 5 MB. Anda juga dapat menempelkan gambar dengan Ctrl+V. Foto Anda tidak disimpan."
+                    onFiles={pick}
+                  />
+                  {cameraSupported() && (
+                    <div className="camera-launch">
+                      <span className="muted">atau</span>
+                      <button type="button" className="btn btn-ghost" onClick={() => setCamera(true)}>
+                        Ambil foto dari kamera
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="card preview-card">
-                  {preview && <img className="face" src={preview} alt="Pratinjau gambar kueri" />}
+                  {preview && <img className="face" src={preview} alt="Foto yang akan dikenali" />}
                   <div className="preview-meta">
-                    <p className="eyebrow" style={{ marginBottom: 4 }}>
-                      Gambar kueri
-                    </p>
-                    <h3>{file.name}</h3>
-                    <p className="muted" style={{ margin: '4px 0 0', fontSize: 14 }}>
-                      {(file.size / 1024).toFixed(0)} KB · {file.type.replace('image/', '').toUpperCase()}
-                    </p>
+                    <h3>{loading ? 'Sedang mencari…' : 'Foto siap dikenali'}</h3>
                     <div className="preview-actions">
                       <button
                         type="button"
                         className="btn btn-primary btn-lg btn-arrow"
-                        onClick={run}
+                        onClick={() => run()}
                         disabled={loading || !ready}
                       >
                         {loading && <span className="spinner" />}
@@ -123,14 +221,49 @@ export default function Recognize() {
             {blockedReason && file && <Banner tone="warn">{blockedReason}</Banner>}
             {status?.state === 'training' && (
               <Banner tone="info">
-                Model sedang diperbarui ({status.phase ?? 'sedang berjalan'}). Sementara itu, pencarian masih memakai
-                model v{status.version}.
+                Foto baru sedang diproses. Anda tetap dapat mencari, tetapi hasilnya masih memakai data sebelumnya.
               </Banner>
             )}
             {error && (
               <Banner tone="error" onClose={() => setError(null)}>
                 {error}
               </Banner>
+            )}
+
+            {history.length > 0 && (
+              <div className="card history">
+                <div className="history-head">
+                  <h3 className="history-title">
+                    Pencarian sebelumnya
+                  </h3>
+                  <button type="button" className="history-clear" onClick={clearHistory}>
+                    Hapus
+                  </button>
+                </div>
+                <ul className="history-list">
+                  {history.map((h) => (
+                    <li key={h.id}>
+                      <button
+                        type="button"
+                        className={`history-item ${result === h.result ? 'history-active' : ''}`}
+                        onClick={() => restore(h)}
+                        disabled={loading}
+                        title="Tampilkan lagi hasil ini"
+                      >
+                        <img className="history-thumb" src={h.thumb} alt="" />
+                        <span className="history-text">
+                          <span className="history-label">
+                            {h.result.status === 'recognized' ? h.result.label : 'Belum dikenal'}
+                          </span>
+                          <span className="history-meta">
+                            {h.at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         </section>
@@ -139,38 +272,29 @@ export default function Recognize() {
 
       {result && (
         <section ref={resultRef} className="dark result" aria-live="polite">
-          <div className="container center">
-            <Reveal>
+          <div className="container center result-grid">
+            <Reveal className="result-head">
               {result.status === 'recognized' ? (
-                <>
-                  <p className="eyebrow">Paling mirip dengan</p>
-                  <p className="result-label"><em>{result.label}</em></p>
-                  <div className="tag-row">
-                    <span className="tag">Dikenali</span>
-                    <span className="tag tag-teal">Model v{result.model_version}</span>
-                    <span className="tag tag-ghost">k = {result.k}</span>
-                  </div>
-                </>
+                <h2 className="result-answer">
+                  <span className="result-kicker">Ini muka</span>
+                  <span className="result-label">{result.label}</span>
+                </h2>
               ) : (
                 <>
-                  <p className="eyebrow">Hasil</p>
-                  <p className="result-label"><em>Tidak dikenal</em></p>
-                  <div className="tag-row">
-                    <span className="tag tag-grey">Di luar ambang</span>
-                  </div>
-                  <p className="lede">
-                    Wajah terdekat pun masih terlalu jauh (ambangnya {result.threshold !== null && fmt(result.threshold)}),
-                    jadi kemungkinan orang ini belum ada di dataset.
-                  </p>
+                  <h2 className="result-answer">
+                    <span className="result-kicker">Ini muka</span>
+                    <span className="result-label result-label-unknown">belum dikenal</span>
+                  </h2>
+                  <p className="result-note">Orang ini kemungkinan belum terdaftar di dataset.</p>
                 </>
               )}
             </Reveal>
 
-            <Reveal delay={150}>
+            <Reveal delay={150} className="result-media">
               <div className="result-compare">
                 <figure>
-                  {preview && <img className="face" src={preview} alt="Foto yang kamu unggah" />}
-                  <figcaption>Foto kamu</figcaption>
+                  {preview && <img className="face" src={preview} alt="Foto yang Anda unggah" />}
+                  <figcaption>Foto Anda</figcaption>
                 </figure>
                 <div className="result-link" aria-hidden="true">
                   <span className="result-link-line" />
@@ -182,40 +306,65 @@ export default function Recognize() {
                   ) : (
                     <div className="face" />
                   )}
-                  <figcaption>Foto terdekat di dataset{result.label ? ` · ${result.label}` : ''}</figcaption>
+                  <figcaption>Foto paling mirip di dataset</figcaption>
                 </figure>
               </div>
             </Reveal>
 
-            <Reveal delay={250}>
-              <div className="stats">
-                <div className="stat">
-                  <div className="stat-value">{fmt(result.distance)}</div>
-                  <div className="stat-label">Jarak Euclidean</div>
-                </div>
-                <div className="stat">
-                  <div className="stat-value">{result.k}</div>
-                  <div className="stat-label">Komponen k</div>
-                </div>
-                <div className="stat">
-                  <div className="stat-value">{fmt(result.elapsed_ms, 1)} ms</div>
-                  <div className="stat-label">Waktu pencarian</div>
-                </div>
-                <div className="stat">
-                  <div className="stat-value">v{result.model_version}</div>
-                  <div className="stat-label">Versi model</div>
-                </div>
-              </div>
-              <div style={{ marginTop: 40, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Reveal delay={250} className="result-meta">
+              {/* Jarak wajib tampil (spesifikasi), jadi disajikan sebagai satu kalimat yang bisa dipahami. */}
+              <p className="result-note">
+                Jarak <strong>{fmt(result.distance, 2)}</strong>
+                <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>
+              </p>
+              <div className="result-actions">
                 <button type="button" className="btn btn-primary" onClick={reset}>
                   Coba foto lain
                 </button>
                 {result.label && (
-                  <Link className="btn btn-ghost" to={`/galeri?subjek=${encodeURIComponent(result.label)}`}>
-                    Lihat semua foto {result.label}
+                  <Link className="link-arrow" to={`/galeri?subjek=${encodeURIComponent(result.label)}`}>
+                    Foto {result.label} lainnya
                   </Link>
                 )}
               </div>
+              <p className="result-time">Pencarian selesai dalam {Math.max(1, Math.round(result.elapsed_ms))} ms.</p>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {result?.processed_image && result.reconstructed_image && (
+        <section className="section-tight seen" aria-labelledby="seen-title">
+          <div className="container">
+            <Reveal className="center">
+              <h2 id="seen-title" className="title">
+                Apa yang <em>dilihat sistem?</em>
+              </h2>
+              <p className="lede seen-lede">
+                Sistem tidak membaca foto Anda apa adanya. Berikut tahapan yang dilalui foto Anda sebelum dicocokkan.
+              </p>
+            </Reveal>
+            <Reveal delay={120}>
+              <ol className="seen-steps">
+                <li>
+                  {preview && <img className="face" src={preview} alt="Foto asli yang Anda unggah" />}
+                  <h3>Foto Anda</h3>
+                  <p>Foto asli yang Anda unggah.</p>
+                </li>
+                <li>
+                  <img className="face seen-pixel" src={result.processed_image} alt="Foto setelah diubah menjadi hitam putih 64×80 piksel" />
+                  <h3>Setelah disiapkan</h3>
+                  <p>Foto diubah menjadi hitam putih dan diperkecil menjadi 64×80 piksel.</p>
+                </li>
+                <li>
+                  <img className="face seen-pixel" src={result.reconstructed_image} alt={`Wajah yang dibangun ulang dari ${result.k} pola`} />
+                  <h3>Pola yang ditangkap</h3>
+                  <p>
+                    Wajah dibangun ulang dari {result.k} pola utama. Bagian inilah yang dibandingkan dengan dataset,
+                    sedangkan detail lainnya diabaikan.
+                  </p>
+                </li>
+              </ol>
             </Reveal>
           </div>
         </section>
@@ -224,8 +373,7 @@ export default function Recognize() {
       <section className="section dark">
         <div className="container">
           <Reveal className="center">
-            <p className="eyebrow">Cara kerja</p>
-            <h2 className="headline">Gimana fotonya <em>dikenali?</em></h2>
+            <h2 className="headline">Bagaimana wajah <em>dikenali?</em></h2>
           </Reveal>
           <Reveal delay={120}>
             <PipelineSim onStage={setSimStage} />
@@ -234,21 +382,18 @@ export default function Recognize() {
             {[
               {
                 n: '01',
-                t: 'Praproses',
-                d: 'Foto diubah ke grayscale dan di-resize ke 64×80 piksel. Matriks pikselnya lalu di-flatten per kolom jadi vektor dengan 5120 elemen.',
-                f: 'x ∈ ℝ⁵¹²⁰',
+                t: 'Persiapan',
+                d: 'Foto diubah menjadi hitam putih, diperkecil menjadi 64×80 piksel, lalu disusun menjadi deretan angka.',
               },
               {
                 n: '02',
-                t: 'Proyeksi',
-                d: 'Vektor tadi dikurangi mean face, lalu diproyeksikan ke k eigenface teratas sehingga tersisa k koefisien. Eigenface-nya kami hitung lewat SVD yang kami implementasikan sendiri.',
-                f: 'c = Uₖᵀ (x − μ)',
+                t: 'Peringkasan',
+                d: 'Wajah dibandingkan dengan wajah rata-rata, kemudian diringkas menjadi beberapa angka yang paling membedakan satu orang dari orang lain.',
               },
               {
                 n: '03',
                 t: 'Pencocokan',
-                d: 'Koefisien tersebut dihitung jarak Euclidean-nya ke koefisien setiap foto training. Label dari foto dengan jarak terkecil dipakai sebagai hasil prediksi.',
-                f: 'argminᵢ ‖c − zᵢ‖',
+                d: 'Ringkasan tersebut dibandingkan dengan semua foto di dataset. Foto dengan jarak terkecil menjadi jawabannya.',
               },
             ].map((s, i) => (
               <Reveal key={s.n} delay={i * 120}>
@@ -256,7 +401,6 @@ export default function Recognize() {
                   <div className="step-num">{s.n}</div>
                   <h3>{s.t}</h3>
                   <p>{s.d}</p>
-                  <span className="formula">{s.f}</span>
                 </div>
               </Reveal>
             ))}
@@ -264,7 +408,7 @@ export default function Recognize() {
           <Reveal className="center" delay={360}>
             <p style={{ marginTop: 40 }}>
               <Link to="/teori" className="link-arrow">
-                Penjelasan lengkap
+                Pelajari matematikanya
               </Link>
             </p>
           </Reveal>
@@ -274,32 +418,13 @@ export default function Recognize() {
       <section className="section section-alt">
         <div className="container center">
           <Reveal>
-            <h2 className="headline">Datanya dari <em>mana?</em></h2>
-            <p className="lede">Foto training diambil dari Georgia Tech Face Database, ditambah foto yang diunggah lewat halaman Tambah Data.</p>
-          </Reveal>
-          <Reveal delay={120}>
-            <div className="stats light-stats">
-              <div className="stat">
-                <div className="stat-value">{status?.n_images ?? '–'}</div>
-                <div className="stat-label">Foto training</div>
-              </div>
-              <div className="stat">
-                <div className="stat-value">{status?.n_subjects ?? '–'}</div>
-                <div className="stat-label">Subjek</div>
-              </div>
-              <div className="stat">
-                <div className="stat-value">{status?.k ?? '–'}</div>
-                <div className="stat-label">
-                  Komponen k{status?.n_components ? ` dari ${status.n_components}` : ''}
-                </div>
-              </div>
-              <div className="stat">
-                <div className="stat-value">
-                  {status?.build_time_s != null ? `${fmt(status.build_time_s, 1)} s` : '–'}
-                </div>
-                <div className="stat-label">Waktu membangun model</div>
-              </div>
-            </div>
+            <h2 className="headline">Dari mana <em>datanya?</em></h2>
+            <p className="lede">
+              {status && status.n_subjects > 0
+                ? `Saat ini aplikasi mengenali ${status.n_subjects} orang dari ${status.n_images} foto. `
+                : ''}
+              Foto-foto tersebut berasal dari Georgia Tech Face Database dan dari unggahan melalui halaman Tambah Data.
+            </p>
           </Reveal>
           <Reveal delay={200}>
             <div style={{ marginTop: 36, display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -310,7 +435,7 @@ export default function Recognize() {
                 Tambah wajah baru
               </Link>
               <Link to="/eigenfaces" className="link-arrow">
-                Lihat eigenface-nya
+                Lihat hasil pembelajaran
               </Link>
             </div>
           </Reveal>
