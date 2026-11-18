@@ -570,3 +570,66 @@ def test_openapi_memuat_semua_endpoint():
         if not ada_route(path, method.upper()):
             continue
         assert method in paths.get(path, {}), f"{method.upper()} {path} tidak muncul di /docs"
+
+
+# gambar hasil konversi (/api/recognize) dan /api/eigenfaces
+
+def dari_data_url(url):
+    import base64
+    assert isinstance(url, str) and url.startswith("data:image/png;base64,"), f"bukan data URL PNG: {str(url)[:40]}"
+    img = Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1])))
+    assert img.format == "PNG" and img.mode == "L"
+    assert img.size == (IMG_W, IMG_H), f"ukuran gambar harus {IMG_W}x{IMG_H}, dapat {img.size}"
+    return np.asarray(img, dtype=np.float64)
+
+
+def test_recognize_menyertakan_gambar_konversi(klien):
+    from app.preprocessing import load_image, vector_to_image
+    data = ke_bytes(citra_subjek(2, 8))
+    out = kenali(klien, data).json()
+    olah = dari_data_url(out["processed_image"])
+    # toleransi 1 untuk pembulatan
+    harapan = np.rint(vector_to_image(load_image(data)) * 255)
+    assert np.abs(olah - harapan).max() <= 1
+    rekon = dari_data_url(out["reconstructed_image"])
+    assert not np.array_equal(rekon, olah), "rekonstruksi dari k < r komponen tidak mungkin identik dengan aslinya"
+
+
+def test_rekonstruksi_konsisten_dengan_proyeksi():
+    from app.linalg.pca import project
+    from app.model import build_model
+    from app.visual import reconstruct
+    X = np.column_stack([np.asarray(citra_subjek(s, i), dtype=np.float64).flatten(order="F") / 255
+                         for s in range(1, 5) for i in range(1, 4)])
+    model = build_model(X, [f"s{s}" for s in range(1, 5) for _ in range(3)], k=3)
+    x = X[:, 0]
+    c = project(x, model.mu, model.U_k)
+    assert np.allclose(project(reconstruct(model, x), model.mu, model.U_k), c)
+
+
+def test_eigenfaces_bentuk(klien):
+    butuh("GET", "/api/eigenfaces")
+    res = klien.get("/api/eigenfaces")
+    assert res.status_code == 200, res.text
+    out = res.json()
+    assert {"model_version", "k", "mean_face", "eigenfaces", "singular_values"} <= set(out)
+    assert out["k"] == K_UJI and out["model_version"] == 1
+    dari_data_url(out["mean_face"])
+    assert [e["index"] for e in out["eigenfaces"]] == list(range(1, min(16, K_UJI) + 1))
+    for e in out["eigenfaces"]:
+        dari_data_url(e["image"])
+    sv = out["singular_values"]
+    assert len(sv) == N_CITRA - 1, "nilai singular harus semua r = N - 1"
+    assert sv == sorted(sv, reverse=True) and sv[-1] > 0
+    assert [e["sigma"] for e in out["eigenfaces"]] == pytest.approx(sv[: len(out["eigenfaces"])])
+
+
+def test_eigenfaces_saat_model_belum_siap(data_uji, tahan_build):
+    butuh("GET", "/api/eigenfaces")
+    pasang, gate = tahan_build
+    pasang()
+    with TestClient(app, raise_server_exceptions=False) as c:
+        cek_error(c.get("/api/eigenfaces"), 503, "MODEL_NOT_READY")
+        gate.set()
+        assert tunggu_selesai(c)["state"] == "ready"
+        assert c.get("/api/eigenfaces").status_code == 200
