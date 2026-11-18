@@ -5,3 +5,4 @@ __pycache__/
 *.npz
 src/backend/data/cache/
 src/backend/data/.upload_*/
+src/backend/data/added/
