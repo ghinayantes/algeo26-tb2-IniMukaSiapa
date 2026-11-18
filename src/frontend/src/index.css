@@ -2244,14 +2244,6 @@ kbd {
   border: 1.5px solid var(--accent);
   color: rgba(15, 16, 18, 0.62);
 }
-.cropper-stage .cropper-area::after {
-  content: '';
-  position: absolute;
-  inset: 7% 12% 5%;
-  border: 1.5px dashed rgba(244, 162, 89, 0.85);
-  border-radius: 50%;
-  pointer-events: none;
-}
 .cropper-hint {
   margin: 0;
   color: var(--ink-2);

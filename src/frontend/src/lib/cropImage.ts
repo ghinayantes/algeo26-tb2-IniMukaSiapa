@@ -8,6 +8,29 @@ export interface PixelArea {
 const MAX_HEIGHT = 800
 const QUALITY = 0.92
 
+// rentang rasio lebar/tinggi citra training (0,57 sampai 0,91, rata-rata 0,69).
+// Training menarik setiap citra apa adanya ke 64×80, jadi kotak potong mengikuti
+// rasio foto itu sendiri agar wajah pada foto yang sudah rapi tidak ikut terpotong.
+const MIN_ASPECT = 0.6
+const MAX_ASPECT = 0.9
+export const DEFAULT_ASPECT = 0.69
+
+export function cropAspect(naturalWidth: number, naturalHeight: number): number {
+  if (!naturalWidth || !naturalHeight) return DEFAULT_ASPECT
+  return Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, naturalWidth / naturalHeight))
+}
+
+// kotak potong yang mencakup seluruh foto berarti foto tidak perlu diubah
+export function coversWhole(area: PixelArea, naturalWidth: number, naturalHeight: number): boolean {
+  const tol = 2
+  return (
+    area.x <= tol &&
+    area.y <= tol &&
+    area.x + area.width >= naturalWidth - tol &&
+    area.y + area.height >= naturalHeight - tol
+  )
+}
+
 // <img> menerapkan orientasi EXIF, sama seperti yang ditampilkan react-easy-crop,
 // sehingga koordinat potongan cocok dengan piksel yang digambar
 function loadImage(src: string): Promise<HTMLImageElement> {

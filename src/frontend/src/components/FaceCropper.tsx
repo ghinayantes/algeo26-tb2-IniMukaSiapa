@@ -1,11 +1,9 @@
 import { useCallback, useState } from 'react'
-import Cropper, { type Area } from 'react-easy-crop'
-import { cropToFile } from '../lib/cropImage'
+import Cropper, { type Area, type MediaSize } from 'react-easy-crop'
+import { coversWhole, cropAspect, cropToFile, DEFAULT_ASPECT } from '../lib/cropImage'
 import { useObjectUrl } from '../hooks/useObjectUrl'
 import { Banner } from './ui'
 
-// sama dengan rasio citra training 64×80
-const ASPECT = 4 / 5
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 
@@ -27,6 +25,8 @@ export default function FaceCropper({
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [area, setArea] = useState<Area | null>(null)
+  const [media, setMedia] = useState<MediaSize | null>(null)
+  const aspect = media ? cropAspect(media.naturalWidth, media.naturalHeight) : DEFAULT_ASPECT
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,7 +37,9 @@ export default function FaceCropper({
     setBusy(true)
     setError(null)
     try {
-      onConfirm(await cropToFile(file, area))
+      // kotak tidak diubah: kirim foto asli agar hasilnya sama dengan tanpa dipotong
+      const untouched = media && coversWhole(area, media.naturalWidth, media.naturalHeight)
+      onConfirm(untouched ? file : await cropToFile(file, area))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Foto gagal dipotong. Coba lagi.')
     } finally {
@@ -54,7 +56,7 @@ export default function FaceCropper({
             image={url}
             crop={crop}
             zoom={zoom}
-            aspect={ASPECT}
+            aspect={aspect}
             minZoom={MIN_ZOOM}
             maxZoom={MAX_ZOOM}
             objectFit="contain"
@@ -62,11 +64,12 @@ export default function FaceCropper({
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={onComplete}
+            onMediaLoaded={setMedia}
             classes={{ cropAreaClassName: 'cropper-area' }}
           />
         )}
       </div>
-      <p className="cropper-hint">Geser dan perbesar foto hingga wajah, dari dahi sampai dagu, mengisi oval.</p>
+      <p className="cropper-hint">Perbesar hingga wajah memenuhi kotak: garis rambut di tepi atas, dagu di tepi bawah, pipi menyentuh sisi kiri dan kanan. Jika foto sudah seperti itu, langsung tekan Pakai.</p>
       <label className="cropper-zoom">
         <span>Perbesar</span>
         <input
