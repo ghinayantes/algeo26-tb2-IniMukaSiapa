@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR
 from .dataset import read_upload, InvalidImageError, InvalidSubjectError, SubjectExistsError, SubjectNotFoundError, list_subjects
 from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize
-from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, SubjectOut
+from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, RemoveSubjectOut, SubjectOut
 from .visual import eigenfaces_payload, query_images
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -169,3 +169,17 @@ async def add_dataset_images(
 
     result = request.app.state.store.add_and_update(mode, subject, files_data)
     return result
+
+@app.delete(
+        "/api/subjects/{subject}",
+        response_model=RemoveSubjectOut,
+        status_code=202,
+        responses={
+            400: {"model": ErrorOut, "description": "Nama subjek tidak valid"},
+            404: {"model": ErrorOut, "description": "Subjek tidak memiliki foto tambahan"},
+            409: {"model": ErrorOut, "description": "Pembaruan model sedang berjalan"},
+        },
+    )
+async def remove_subject(request: Request, subject: str):
+    """Hapus semua foto tambahan milik subjek lalu latih ulang model. Foto bawaan dataset tidak ikut terhapus."""
+    return request.app.state.store.remove_and_update(subject)
