@@ -69,7 +69,7 @@ export default function FaceCropper({
           />
         )}
       </div>
-      <p className="cropper-hint">Perbesar hingga wajah memenuhi kotak: garis rambut di tepi atas, dagu di tepi bawah, pipi menyentuh sisi kiri dan kanan. Jika foto sudah seperti itu, langsung tekan Pakai.</p>
+      <p className="cropper-hint">Atur kotak agar seluruh kepala terlihat, mulai dari rambut hingga dagu dan sedikit leher, seperti foto di Galeri. Jangan memotong terlalu rapat ke wajah, karena hasil pengenalan akan kurang tepat. Jika foto sudah seperti itu, langsung tekan Pakai.</p>
       <label className="cropper-zoom">
         <span>Perbesar</span>
         <input
