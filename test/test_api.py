@@ -633,3 +633,80 @@ def test_eigenfaces_saat_model_belum_siap(data_uji, tahan_build):
         gate.set()
         assert tunggu_selesai(c)["state"] == "ready"
         assert c.get("/api/eigenfaces").status_code == 200
+
+
+# DELETE /api/subjects/{subject}
+
+def hapus(c, nama):
+    butuh("DELETE", "/api/subjects/{subject}")
+    return c.delete(f"/api/subjects/{nama}")
+
+
+def test_hapus_subjek_tambahan(klien, data_uji):
+    assert tambah(klien, "new", "budi", [("a.png", png_baru(1)), ("b.png", png_baru(2))]).status_code == 202
+    tunggu_selesai(klien)
+    res = hapus(klien, "budi")
+    assert res.status_code == 202, res.text
+    assert res.json() == {"state": "training", "removed": 2, "subject": "budi"}
+    st = tunggu_selesai(klien)
+    assert st["state"] == "ready" and st["version"] == 3
+    assert st["n_subjects"] == N_SUBJEK and st["n_images"] == N_CITRA
+    assert "budi" not in subjek(klien)
+    assert berkas_added(data_uji) == []
+    assert not list(data_uji.glob(".trash_*")), "folder sampah harus dibersihkan"
+
+
+def test_hapus_foto_tambahan_subjek_bawaan_tidak_sentuh_train(klien, data_uji):
+    assert tambah(klien, "existing", "s02", [("a.png", png_baru(1))]).status_code == 202
+    tunggu_selesai(klien)
+    assert hapus(klien, "s02").status_code == 202
+    tunggu_selesai(klien)
+    s02 = subjek(klien)["s02"]
+    assert s02["n_images"] == PER_SUBJEK
+    assert len(list((data_uji / "train" / "s02").iterdir())) == PER_SUBJEK
+
+
+def test_hapus_subjek_bawaan_ditolak(klien, data_uji):
+    cek_error(hapus(klien, "s01"), 404, "SUBJECT_NOT_FOUND")
+    assert len(list((data_uji / "train" / "s01").iterdir())) == PER_SUBJEK
+    assert status(klien)["version"] == 1
+
+
+def test_hapus_subjek_tidak_ada(klien):
+    cek_error(hapus(klien, "s77"), 404, "SUBJECT_NOT_FOUND")
+
+
+@pytest.mark.parametrize("nama", ["..", "a b", "x" * 33, "%2e%2e"])
+def test_hapus_nama_tidak_valid(klien, data_uji, nama):
+    res = hapus(klien, nama)
+    assert res.status_code in (400, 404, 405), res.text
+    assert len(list((data_uji / "train").rglob("*.jpg"))) == N_CITRA
+
+
+def test_hapus_retrain_gagal_foto_dipulihkan(klien, data_uji, monkeypatch):
+    model_mod = butuh_store()
+    assert tambah(klien, "new", "budi", [("a.png", png_baru(1))]).status_code == 202
+    tunggu_selesai(klien)
+
+    def gagal(*a, **kw):
+        raise RuntimeError("dipaksa gagal")
+
+    monkeypatch.setattr(model_mod, "build_model", gagal)
+    assert hapus(klien, "budi").status_code == 202
+    st = tunggu_selesai(klien)
+    assert st["state"] == "error" and st["version"] == 2
+    assert len(berkas_added(data_uji)) == 1, "foto harus dikembalikan saat retrain gagal"
+    assert "budi" in subjek(klien)
+    assert not list(data_uji.glob(".trash_*"))
+
+
+def test_hapus_saat_retrain_ditolak(klien, data_uji, tahan_build):
+    pasang, gate = tahan_build
+    assert tambah(klien, "new", "budi", [("a.png", png_baru(1))]).status_code == 202
+    tunggu_selesai(klien)
+    pasang()
+    assert tambah(klien, "existing", "s01", [("a.png", png_baru(2))]).status_code == 202
+    cek_error(hapus(klien, "budi"), 409, "UPDATE_IN_PROGRESS")
+    gate.set()
+    tunggu_selesai(klien)
+    assert "budi" in subjek(klien)
