@@ -1,0 +1,18 @@
+services:
+  frontend:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from inimukasiapa.duckdns.org --to frontend:80
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

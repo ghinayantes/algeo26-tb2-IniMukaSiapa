@@ -3,4 +3,8 @@ dist/
 .venv/
 __pycache__/
 *.npz
-.venv/
+.DS_Store
+src/backend/data/cache/
+src/backend/data/.upload_*/
+src/backend/data/.trash_*/
+src/backend/data/added/

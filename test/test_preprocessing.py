@@ -6,8 +6,15 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.config import IMG_H, IMG_W, PIXEL_SCALE, TRAIN_DIR, VALIDATION_DIR
-from app.preprocessing import ImageLoadError, load_dataset, load_image, vector_to_image
+from app import preprocessing
+from app.config import IMG_H, IMG_W, PIXEL_SCALE, RESAMPLE, TRAIN_DIR, VALIDATION_DIR
+from app.preprocessing import (
+    ImageLoadError,
+    flatten_image,
+    load_dataset,
+    load_image,
+    vector_to_image,
+)
 
 D = IMG_H * IMG_W
 
@@ -52,7 +59,7 @@ def test_load_image_ukuran_apa_pun_jadi_sama(tmp_path, ukuran):
 def test_load_image_warna_jadi_grayscale(tmp_path):
     rgb = Image.new("RGB", (IMG_W, IMG_H), color=(200, 100, 50))
     v = load_image(simpan(tmp_path / "rgb.png", rgb))
-    abu = np.asarray(rgb.convert("L"), dtype=np.float64).flatten() / PIXEL_SCALE
+    abu = np.asarray(rgb.convert("L"), dtype=np.float64).flatten(order="F") / PIXEL_SCALE
     np.testing.assert_allclose(v, abu)
 
 
@@ -77,11 +84,30 @@ def test_load_image_path_bytes_dan_filelike_sama(tmp_path):
         np.testing.assert_array_equal(v, dari_path)
 
 
-def test_load_image_flatten_row_major(tmp_path):
+def test_flatten_image_contoh_spek():
+    I = np.array([[10, 40], [20, 50], [30, 60]])
+    np.testing.assert_array_equal(flatten_image(I), [10, 20, 30, 40, 50, 60])
+
+
+def test_flatten_image_hasil_float_dan_1d():
+    v = flatten_image(np.array([[1, 2], [3, 4]], dtype=np.uint8))
+    assert v.shape == (4,)
+    assert v.dtype == np.float64
+
+
+@pytest.mark.parametrize("bentuk", [(3,), (2, 2, 2)])
+def test_flatten_image_tolak_bukan_2d(bentuk):
+    with pytest.raises(ValueError):
+        flatten_image(np.zeros(bentuk))
+
+
+def test_load_image_flatten_kolom_ke_kolom(tmp_path):
     # ukuran sudah pas, jadi resize tidak mengubah piksel
     arr = (np.arange(D) % 256).astype(np.uint8).reshape(IMG_H, IMG_W)
     v = load_image(ke_bytes(Image.fromarray(arr, mode="L")))
-    np.testing.assert_allclose(v[:IMG_W], arr[0] / PIXEL_SCALE)  # baris pertama dulu
+    np.testing.assert_allclose(v[:IMG_H], arr[:, 0] / PIXEL_SCALE)  # kolom pertama dulu
+    np.testing.assert_allclose(v[IMG_H:2 * IMG_H], arr[:, 1] / PIXEL_SCALE)
+    np.testing.assert_allclose(v, flatten_image(arr) / PIXEL_SCALE)
     np.testing.assert_allclose(vector_to_image(v), arr / PIXEL_SCALE)
 
 
@@ -89,7 +115,13 @@ def test_vector_to_image_kebalikan_flatten():
     v = np.arange(D, dtype=np.float64)
     M = vector_to_image(v)
     assert M.shape == (IMG_H, IMG_W)
-    np.testing.assert_array_equal(M.flatten(order="C"), v)
+    np.testing.assert_array_equal(flatten_image(M), v)
+    np.testing.assert_array_equal(M[:, 0], v[:IMG_H])  # kolom pertama = IMG_H elemen pertama
+
+
+def test_vector_to_image_tolak_panjang_salah():
+    with pytest.raises(ValueError):
+        vector_to_image(np.zeros(D + 1))
 
 
 @pytest.mark.parametrize("isi", [b"bukan gambar", b"", b"\x89PNG\r\n\x1a\nrusak"])
@@ -172,6 +204,41 @@ def test_load_image_exif_jpeg_berwarna():
     data = buf.getvalue()
     tegak = Image.open(io.BytesIO(data)).transpose(Image.Transpose.ROTATE_270)
     np.testing.assert_array_equal(load_image(data), load_image(ke_bytes(tegak)))
+
+
+# interpolasi resize 
+
+def citra_bertekstur(ukuran=(123, 157), seed=3):
+    # pola acak supaya metode interpolasi yang berbeda pasti memberi hasil berbeda
+    rng = np.random.default_rng(seed)
+    w, h = ukuran
+    return Image.fromarray(rng.integers(0, 256, size=(h, w), dtype=np.uint8), mode="L")
+
+
+def pipeline_manual(img, resample):
+    kecil = img.convert("L").resize((IMG_W, IMG_H), resample=resample)
+    return flatten_image(np.asarray(kecil, dtype=np.float64)) / PIXEL_SCALE
+
+
+def test_resample_ditulis_eksplisit_bicubic():
+    assert RESAMPLE == Image.Resampling.BICUBIC
+
+
+@pytest.mark.parametrize("ukuran", [(123, 157), (IMG_W * 2, IMG_H * 2), (20, 25)])
+def test_load_image_memakai_interpolasi_dari_config(ukuran):
+    img = citra_bertekstur(ukuran)
+    np.testing.assert_array_equal(load_image(ke_bytes(img)), pipeline_manual(img, RESAMPLE))
+
+
+def test_load_image_benar_benar_meneruskan_resample(monkeypatch):
+    # kalau RESAMPLE diganti, hasilnya harus ikut berubah. Ini memastikan
+    # load_image memang meneruskan nilainya ke resize, bukan memakai bawaan Pillow.
+    img = citra_bertekstur()
+    data = ke_bytes(img)
+    monkeypatch.setattr(preprocessing, "RESAMPLE", Image.Resampling.NEAREST)
+    hasil = load_image(data)
+    np.testing.assert_array_equal(hasil, pipeline_manual(img, Image.Resampling.NEAREST))
+    assert not np.array_equal(hasil, pipeline_manual(img, Image.Resampling.BICUBIC))
 
 
 # load_dataset

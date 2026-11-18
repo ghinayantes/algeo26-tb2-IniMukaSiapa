@@ -1,0 +1,46 @@
+interface Tile {
+  file: string
+  side: 'left' | 'right'
+  off: number
+  y: number
+  w: number
+  dur: number
+  delay: number
+}
+
+const COLUMN_HALF = 540
+
+const TILES: Tile[] = [
+  { file: 's05_05.jpg', side: 'left', off: 30, y: 20, w: 112, dur: 11, delay: 0.6 },
+  { file: 's09_02.jpg', side: 'left', off: 140, y: 270, w: 110, dur: 10, delay: 1.2 },
+  { file: 's17_03.jpg', side: 'left', off: 30, y: 560, w: 120, dur: 9.5, delay: 0.9 },
+  { file: 's26_02.jpg', side: 'right', off: 30, y: 440, w: 104, dur: 10, delay: 0.4 },
+  { file: 's43_03.jpg', side: 'right', off: 150, y: 600, w: 110, dur: 12.5, delay: 0.7 },
+  { file: 's47_02.jpg', side: 'right', off: 30, y: 790, w: 96, dur: 10, delay: 1.8 },
+]
+
+const anchor = (side: Tile['side'], off: number) => ({
+  [side === 'left' ? 'right' : 'left']: `calc(50% + ${COLUMN_HALF + off}px)`,
+})
+
+export default function FloatingFaces() {
+  return (
+    <div className="floating-faces" aria-hidden="true">
+      {TILES.map((t, i) => (
+        <div
+          key={t.file}
+          className="float-tile"
+          style={{
+            ...anchor(t.side, t.off),
+            top: t.y,
+            width: t.w,
+            animationDuration: `${t.dur}s, 1.2s`,
+            animationDelay: `${t.delay}s, ${0.15 + i * 0.07}s`,
+          }}
+        >
+          <img src={`/hero/${t.file}`} alt="" loading="eager" decoding="async" />
+        </div>
+      ))}
+    </div>
+  )
+}

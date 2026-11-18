@@ -1,122 +1,83 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Suspense, lazy, useEffect } from 'react'
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
+import { USE_MOCK } from './api/client'
+import PixelWind from './components/PixelWind'
+import { Banner, Nav } from './components/ui'
+import { ModelStatusProvider, useModelStatus } from './hooks/useModelStatus'
+import AddData from './pages/AddData'
+import Eigenfaces from './pages/Eigenfaces'
+import Gallery from './pages/Gallery'
+import Recognize from './pages/Recognize'
 
-function App() {
-  const [count, setCount] = useState(0)
+const Theory = lazy(() => import('./pages/Theory'))
 
+function Backdrop() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="backdrop" aria-hidden="true">
+      <PixelWind />
+      <div className="grain" />
+    </div>
   )
 }
 
-export default App
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
+function OfflineNotice() {
+  const { error, status } = useModelStatus()
+  if (!error || status) return null
+  return (
+    <div className="container" style={{ marginTop: 16 }}>
+      <Banner tone="error">
+        <strong>Server belum tersambung.</strong> {error}
+      </Banner>
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <section className="hero">
+      <div className="container">
+        <h1 className="headline">Halaman ini <em>tidak ada.</em></h1>
+        <p className="lede">
+          <Link to="/" className="link-arrow">Kembali ke halaman utama</Link>
+        </p>
+      </div>
+    </section>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ModelStatusProvider>
+        <ScrollToTop />
+        <Backdrop />
+        <Nav />
+        <OfflineNotice />
+        <main>
+          <Routes>
+            <Route path="/" element={<Recognize />} />
+            <Route path="/galeri" element={<Gallery />} />
+            <Route path="/tambah" element={<AddData />} />
+            <Route path="/eigenfaces" element={<Eigenfaces />} />
+            <Route path="/teori" element={<Suspense fallback={null}><Theory /></Suspense>} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </main>
+        <footer className="footer">
+          <div className="container footer-inner">
+            <span>Tugas Besar 2 IF2123 Aljabar Linier dan Geometri</span>
+            {USE_MOCK && <span>Mode data tiruan</span>}
+          </div>
+        </footer>
+      </ModelStatusProvider>
+    </BrowserRouter>
+  )
+}
