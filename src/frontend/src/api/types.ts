@@ -38,6 +38,12 @@ export interface AddImagesResult {
   subject: string
 }
 
+export interface RemoveSubjectResult {
+  state: ModelState
+  removed: number
+  subject: string
+}
+
 export type ErrorCode =
   | 'INVALID_IMAGE'
   | 'INVALID_K'

@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addImages, ApiError, errorMessage, getSubjects, MAX_FILES, SUBJECT_RE, validateImageFile } from '../api/client'
 import type { Subject } from '../api/types'
+import FaceCropper from '../components/FaceCropper'
 import { Banner, Dropzone, FileThumb, Reveal } from '../components/ui'
 import { useModelStatus } from '../hooks/useModelStatus'
 
 type Mode = 'existing' | 'new'
+
+interface Queued {
+  id: number
+  file: File
+}
 
 interface Job {
   fromVersion: number
@@ -20,6 +26,10 @@ export default function AddData() {
   const [existing, setExisting] = useState('')
   const [newName, setNewName] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  // foto yang belum dipotong; dipotong satu per satu sebelum masuk ke files
+  const [queue, setQueue] = useState<Queued[]>([])
+  const [batchTotal, setBatchTotal] = useState(0)
+  const nextId = useRef(0)
   const [rejected, setRejected] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -39,8 +49,9 @@ export default function AddData() {
   const nameInvalid = mode === 'new' && newName.length > 0 && !SUBJECT_RE.test(newName.trim())
   const nameTaken = mode === 'new' && !!subjects?.some((s) => s.id === newName.trim())
   const training = status?.state === 'training'
+  const cropping = queue.length > 0
   const canSubmit =
-    !sending && !training && files.length > 0 && subject.length > 0 && !nameInvalid && !nameTaken
+    !sending && !training && !cropping && files.length > 0 && subject.length > 0 && !nameInvalid && !nameTaken
 
   const addFiles = (incoming: File[]) => {
     const bad: string[] = []
@@ -50,13 +61,21 @@ export default function AddData() {
       if (msg) bad.push(msg)
       else ok.push(f)
     }
-    setFiles((cur) => {
-      const merged = [...cur, ...ok]
-      if (merged.length > MAX_FILES) bad.push(`Satu kali pengiriman maksimal ${MAX_FILES} foto. Foto selebihnya tidak disertakan.`)
-      return merged.slice(0, MAX_FILES)
-    })
+    const room = Math.max(0, MAX_FILES - files.length - queue.length)
+    if (ok.length > room) bad.push(`Satu kali pengiriman maksimal ${MAX_FILES} foto. Foto selebihnya tidak disertakan.`)
+    const taken = ok.slice(0, room).map((file) => ({ id: nextId.current++, file }))
+    if (taken.length > 0) {
+      setBatchTotal((t) => (queue.length === 0 ? taken.length : t + taken.length))
+      setQueue((q) => [...q, ...taken])
+    }
     setRejected(bad)
   }
+
+  const takeCropped = (f: File) => {
+    setFiles((cur) => [...cur, f])
+    setQueue((q) => q.slice(1))
+  }
+  const skipCurrent = () => setQueue((q) => q.slice(1))
 
   const submit = async () => {
     if (!canSubmit || !status) return
@@ -148,13 +167,24 @@ export default function AddData() {
 
               <div className="field">
                 <span className="field-label">Foto wajah</span>
-                <Dropzone
-                  multiple
-                  compact
-                  title="Letakkan foto wajah di sini"
-                  hint={`Format PNG atau JPEG, maksimal 5 MB per foto dan ${MAX_FILES} foto per pengiriman.`}
-                  onFiles={addFiles}
-                />
+                {cropping ? (
+                  <FaceCropper
+                    key={queue[0].id}
+                    file={queue[0].file}
+                    progress={`Foto ${batchTotal - queue.length + 1} dari ${batchTotal}`}
+                    cancelLabel="Lewati foto ini"
+                    onConfirm={takeCropped}
+                    onCancel={skipCurrent}
+                  />
+                ) : (
+                  <Dropzone
+                    multiple
+                    compact
+                    title="Letakkan foto wajah di sini"
+                    hint={`Format PNG atau JPEG, maksimal 5 MB per foto dan ${MAX_FILES} foto per pengiriman.`}
+                    onFiles={addFiles}
+                  />
+                )}
                 {files.length > 0 && (
                   <>
                     <div className="thumbs">
@@ -194,7 +224,13 @@ export default function AddData() {
               <div className="form-actions">
                 <button type="button" className="btn btn-primary btn-lg btn-arrow" disabled={!canSubmit} onClick={submit}>
                   {sending && <span className="spinner" />}
-                  {sending ? 'Mengirim…' : training ? 'Mohon tunggu…' : 'Tambahkan foto'}
+                  {sending
+                    ? 'Mengirim…'
+                    : training
+                      ? 'Mohon tunggu…'
+                      : cropping
+                        ? 'Selesaikan pemotongan dulu'
+                        : 'Tambahkan foto'}
                 </button>
               </div>
 

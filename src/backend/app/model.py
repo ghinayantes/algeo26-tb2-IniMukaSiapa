@@ -229,6 +229,16 @@ class ModelStore:
         self._launch(added, use_cache=False)
         return {"state": "training", "added": len(added), "subject": subject}
 
+    def remove_and_update(self, subject):
+        prev = self._reserve()
+        try:
+            trash, n = ds.remove_subject(subject)
+        except BaseException:
+            self._release(prev)
+            raise
+        self._launch([], use_cache=False, trash=trash)
+        return {"state": "training", "removed": n, "subject": subject}
+
     def wait(self, timeout=None):
         t = self._thread
         if t is not None:
@@ -246,8 +256,8 @@ class ModelStore:
         with self._lock:
             self._state, self._phase, self._message = prev
     
-    def _launch(self, added, use_cache):
-        t = threading.Thread(target=self._run, args=(list(added), use_cache), name="model-retrain", daemon=True)
+    def _launch(self, added, use_cache, trash=None):
+        t = threading.Thread(target=self._run, args=(list(added), use_cache, trash), name="model-retrain", daemon=True)
         self._thread = t
         t.start()
 
@@ -263,10 +273,12 @@ class ModelStore:
             )
         return int(k)
 
-    def _run(self, added, use_cache):
+    def _run(self, added, use_cache, trash=None):
         try:
             k = self._cek_k_konfigurasi(self._k)
             files = ds.collect_training_files()
+            if not files and trash is not None:
+                raise ValueError("Dataset tidak boleh kosong setelah penghapusan.")
             if not files:
                 with self._lock:
                     self._state, self._phase = "empty", None
@@ -291,10 +303,14 @@ class ModelStore:
                 save_model(model, self._cache_path, fp)
             except Exception:
                 log.warning("Gagal menyimpan cache model", exc_info = True)
+            if trash is not None:
+                ds.purge_removed(trash)
             self._publish(model)
         except Exception as e:
             log.exception("Pembangunan/pembaruan model gagal")
             ds.rollback_added(added)
+            if trash is not None:
+                ds.restore_removed(trash)
             msg = str(e) if isinstance(e, ValueError) else "Terjadi kesalahan saat membangun model."
             with self._lock:
                 self._state, self._phase = "error", None

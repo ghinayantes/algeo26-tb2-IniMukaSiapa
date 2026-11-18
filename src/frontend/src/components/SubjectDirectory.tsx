@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { errorMessage, isAddedImage, removeSubject } from '../api/client'
 import type { Subject } from '../api/types'
+import { useModelStatus } from '../hooks/useModelStatus'
 import { Banner, CloseIcon } from './ui'
 
 type Props = {
@@ -8,9 +10,10 @@ type Props = {
   error: string | null
   onRetry: () => void
   limit?: number
+  removable?: boolean
 }
 
-export default function SubjectDirectory({ subjects, error, onRetry, limit }: Props) {
+export default function SubjectDirectory({ subjects, error, onRetry, limit, removable = false }: Props) {
   const [query, setQuery] = useState('')
   const [params, setParams] = useSearchParams()
   const openId = params.get('subjek')
@@ -27,6 +30,43 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit }: Pr
   const close = () => {
     params.delete('subjek')
     setParams(params, { replace: true, preventScrollReset: true })
+  }
+
+  const { status, refresh } = useModelStatus()
+  // disimpan per subjek, supaya konfirmasi dan galat tidak terbawa ke subjek lain
+  const [confirmFor, setConfirmFor] = useState<string | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [failure, setFailure] = useState<{ subject: string; message: string } | null>(null)
+  const confirming = confirmFor !== null && confirmFor === openId
+  const removeError = failure && failure.subject === openId ? failure.message : null
+  const setRemoveError = (message: string | null) => setFailure(message && openId ? { subject: openId, message } : null)
+  const setConfirming = (on: boolean) => setConfirmFor(on ? openId : null)
+  const [removed, setRemoved] = useState<{ subject: string; whole: boolean; fromVersion: number } | null>(null)
+  const nAdded = open ? open.images.filter(isAddedImage).length : 0
+  const whole = !!open && nAdded === open.n_images
+
+  const done = removed !== null && status?.state === 'ready' && status.version > removed.fromVersion
+  useEffect(() => {
+    if (!done) return
+    const t = window.setTimeout(() => setRemoved(null), 6000)
+    return () => window.clearTimeout(t)
+  }, [done])
+
+  const remove = async () => {
+    if (!open || !status) return
+    setRemoving(true)
+    setRemoveError(null)
+    try {
+      const res = await removeSubject(open.id)
+      setRemoved({ subject: res.subject, whole, fromVersion: status.version })
+      setConfirming(false)
+      close()
+      void refresh()
+    } catch (e) {
+      setRemoveError(errorMessage(e))
+    } finally {
+      setRemoving(false)
+    }
   }
 
   useEffect(() => {
@@ -59,6 +99,25 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit }: Pr
         </label>
         {subjects && query && <span className="muted" style={{ fontSize: 14 }}>{filtered.length} hasil</span>}
       </div>}
+
+      {removed && (
+        <div style={{ marginBottom: 20 }}>
+          {status?.state === 'error' ? (
+            <Banner tone="error" onClose={() => setRemoved(null)}>
+              <strong>Foto {removed.subject} batal dihapus.</strong> {status.message} Semua foto tetap tersimpan seperti semula.
+            </Banner>
+          ) : done ? (
+            <Banner tone="ok" onClose={() => setRemoved(null)}>
+              <strong>Selesai.</strong>{' '}
+              {removed.whole ? `${removed.subject} sudah tidak ada di daftar wajah.` : `Foto tambahan milik ${removed.subject} sudah dihapus.`}
+            </Banner>
+          ) : (
+            <Banner tone="info">
+              Sedang menghapus foto milik <strong>{removed.subject}</strong>. Daftar akan diperbarui dalam beberapa saat.
+            </Banner>
+          )}
+        </div>
+      )}
 
       {error && (
         <Banner tone="error">
@@ -138,6 +197,43 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit }: Pr
                 <img key={src} className="face" src={src} alt={`Foto ${i + 1} milik ${open.id}`} loading="lazy" />
               ))}
             </div>
+            {removable && nAdded > 0 && (
+              <div className="sheet-remove">
+                {removeError && (
+                  <Banner tone="error" onClose={() => setRemoveError(null)}>
+                    {removeError}
+                  </Banner>
+                )}
+                {confirming ? (
+                  <>
+                    <p>
+                      {whole
+                        ? `Semua ${nAdded} foto ${open.id} akan dihapus dan wajah ini tidak akan dikenali lagi. Foto yang sudah dihapus tidak dapat dikembalikan.`
+                        : `${nAdded} foto yang Anda tambahkan akan dihapus. ${open.n_images - nAdded} foto bawaan dataset tetap tersimpan.`}
+                    </p>
+                    <div className="preview-actions">
+                      <button type="button" className="btn btn-danger" onClick={remove} disabled={removing}>
+                        {removing && <span className="spinner" />}
+                        Ya, hapus
+                      </button>
+                      <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)} disabled={removing}>
+                        Batal
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-quiet"
+                    onClick={() => setConfirming(true)}
+                    disabled={status?.state === 'training'}
+                    title={status?.state === 'training' ? 'Tunggu hingga proses yang sedang berjalan selesai.' : undefined}
+                  >
+                    {whole ? `Hapus ${open.id}` : `Hapus ${nAdded} foto tambahan`}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

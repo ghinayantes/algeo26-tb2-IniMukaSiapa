@@ -130,6 +130,20 @@ class AddImagesOut(BaseModel):
         }
     }
 
+class RemoveSubjectOut(BaseModel):
+    state: ModelState
+    removed: int
+    subject: str
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "state": "training",
+                "removed": 7,
+                "subject": "budi"
+            }
+        }
+    }
+
 class ErrorBody(BaseModel):
     code: ErrorCode
     message: str

@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult, Subject } from './types'
+import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult, RemoveSubjectResult, Subject } from './types'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -125,6 +125,34 @@ export async function addImages(
   }, phases.length * 1500)
 
   return { state: 'training', added: files.length, subject }
+}
+
+export async function removeSubject(subject: string): Promise<RemoveSubjectResult> {
+  await sleep(400)
+  if (status.state === 'training')
+    throw new ApiError('UPDATE_IN_PROGRESS', 'Pembaruan model sedang berjalan.', 409)
+  const idx = subjects.findIndex((s) => s.id === subject)
+  const s = subjects[idx]
+  const added = s ? s.images.filter((u) => u.startsWith('blob:')) : []
+  if (!s || added.length === 0)
+    throw new ApiError('SUBJECT_NOT_FOUND', `Subjek '${subject}' tidak memiliki foto tambahan yang dapat dihapus.`, 404)
+
+  status.state = 'training'
+  status.phase = 'memuat citra'
+  setTimeout(() => {
+    s.images = s.images.filter((u) => !u.startsWith('blob:'))
+    s.n_images = s.images.length
+    if (s.n_images === 0) subjects.splice(idx, 1)
+    added.forEach((u) => URL.revokeObjectURL(u))
+    status.state = 'ready'
+    status.phase = null
+    status.version += 1
+    status.n_images -= added.length
+    status.n_subjects = subjects.length
+    status.n_components = status.n_images - 1
+  }, 1500)
+
+  return { state: 'training', removed: added.length, subject }
 }
 
 function grayFaceSvg(seed: number, mean: boolean): string {

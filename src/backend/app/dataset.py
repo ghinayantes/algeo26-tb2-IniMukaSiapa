@@ -174,8 +174,37 @@ def rollback_added(files):
             except OSError:
                 pass
 
+def remove_subject(subject):
+    # dipindah ke .trash_* dulu agar bisa dipulihkan kalau retrain gagal
+    if not isinstance(subject, str) or not SUBJECT_RE.fullmatch(subject):
+        raise InvalidSubjectError("Nama subjek tidak valid: gunakan 1-32 karakter huruf, angka, '_' atau '-'.")
+    src = ADDED_DIR / subject
+    n = sum(1 for p in src.iterdir() if _is_image(p)) if src.is_dir() else 0
+    if n == 0:
+        raise SubjectNotFoundError(f"Subjek '{subject}' tidak memiliki foto tambahan yang dapat dihapus.")
+    trash = Path(tempfile.mkdtemp(prefix=".trash_", dir=DATA_DIR))
+    os.replace(src, trash / subject)
+    return trash, n
+
+def restore_removed(trash):
+    for d in Path(trash).iterdir():
+        dest = ADDED_DIR / d.name
+        if dest.exists():
+            # subjek dengan nama sama sudah ditambahkan lagi, gabungkan saja
+            for f in d.iterdir():
+                os.replace(f, dest / f.name)
+        else:
+            ADDED_DIR.mkdir(parents=True, exist_ok=True)
+            os.replace(d, dest)
+    shutil.rmtree(trash, ignore_errors=True)
+
+def purge_removed(trash):
+    shutil.rmtree(trash, ignore_errors=True)
+
 def cleanup_temp():
     if DATA_DIR.is_dir():
-        for d in DATA_DIR.glob(".upload_*"):
-            shutil.rmtree(d, ignore_errors=True)
+        # .trash_* sisa server mati di tengah penghapusan: hapusnya memang sudah diminta
+        for pola in (".upload_*", ".trash_*"):
+            for d in DATA_DIR.glob(pola):
+                shutil.rmtree(d, ignore_errors=True)
             

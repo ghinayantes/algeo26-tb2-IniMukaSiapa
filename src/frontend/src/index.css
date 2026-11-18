@@ -824,6 +824,28 @@ a:hover {
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.14);
 }
+.sheet-remove {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
+}
+.sheet-remove p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+.btn-danger {
+  background: rgba(255, 107, 107, 0.14);
+  color: #ffc2cf;
+  border: 1px solid rgba(255, 107, 107, 0.35);
+}
+.btn-danger:hover {
+  background: rgba(255, 107, 107, 0.22);
+}
 .sheet-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -2217,4 +2239,49 @@ kbd {
   .studio-match {
     grid-template-columns: 110px 1fr;
   }
+}
+
+/* alat potong wajah */
+.cropper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cropper-progress {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+.cropper-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(280px, 46vh, 420px);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.cropper-stage .cropper-area {
+  border: 1.5px solid var(--accent);
+  color: rgba(15, 16, 18, 0.62);
+}
+.cropper-hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.cropper-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+  font-size: 14px;
+}
+.cropper-zoom input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.cropper .preview-actions {
+  margin-top: 4px;
 }
