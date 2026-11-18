@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage, recognize, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
+import FaceCropper from '../components/FaceCropper'
 import FloatingFaces from '../components/FloatingFaces'
 import NightSky from '../components/NightSky'
 import PipelineSim from '../components/PipelineSim'
@@ -22,6 +23,13 @@ const navOffset = () =>
 
 // getUserMedia hanya ada di localhost atau HTTPS
 const cameraSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+
+interface CropJob {
+  id: number
+  file: File
+  // foto kamera langsung dikenali setelah dipotong
+  autoRun: boolean
+}
 
 interface HistoryEntry {
   id: number
@@ -50,6 +58,7 @@ export default function Recognize() {
   const [result, setResult] = useState<RecognizeResult | null>(null)
   const [simStage, setSimStage] = useState(0)
   const [camera, setCamera] = useState(false)
+  const [cropping, setCropping] = useState<CropJob | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const thumbs = useRef(new Set<string>())
   const preview = useObjectUrl(file)
@@ -64,7 +73,8 @@ export default function Recognize() {
         ? `Data gagal disiapkan${status.message ? `: ${status.message}` : '. Periksa log server.'}`
         : null
 
-  const pick = useCallback((files: File[]) => {
+  // setiap foto masuk ke layar potong dulu sebelum dikenali
+  const pick = useCallback((files: File[], autoRun = false) => {
     const f = files[0]
     const bad = validateImageFile(f)
     if (bad) {
@@ -72,9 +82,8 @@ export default function Recognize() {
       return
     }
     setError(null)
-    setResult(null)
     setCamera(false)
-    setFile(f)
+    setCropping({ id: Date.now(), file: f, autoRun })
   }, [])
 
   useEffect(() => {
@@ -117,6 +126,7 @@ export default function Recognize() {
 
   const restore = (h: HistoryEntry) => {
     setCamera(false)
+    setCropping(null)
     setError(null)
     setFile(h.file)
     setResult(h.result)
@@ -152,15 +162,15 @@ export default function Recognize() {
     return () => cancelAnimationFrame(id)
   }, [result])
 
-  // foto kamera langsung dikenali
-  const onCapture = useCallback(
-    (f: File) => {
-      pick([f])
-      if (!validateImageFile(f) && ready) void run(f)
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pick, ready],
-  )
+  const onCapture = useCallback((f: File) => pick([f], true), [pick])
+
+  const confirmCrop = (f: File) => {
+    const autoRun = cropping?.autoRun
+    setCropping(null)
+    setResult(null)
+    setFile(f)
+    if (autoRun && ready) void run(f)
+  }
 
   const reset = () => {
     setFile(null)
@@ -190,6 +200,13 @@ export default function Recognize() {
                   <h2 className="studio-title">Foto Anda</h2>
                   {camera ? (
                     <WebcamCapture onCapture={onCapture} onClose={() => setCamera(false)} />
+                  ) : cropping ? (
+                    <FaceCropper
+                      key={cropping.id}
+                      file={cropping.file}
+                      onConfirm={confirmCrop}
+                      onCancel={() => setCropping(null)}
+                    />
                   ) : !file ? (
                     <>
                       <Dropzone
