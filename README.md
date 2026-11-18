@@ -13,9 +13,9 @@ Seluruh perhitungan nilai dan vektor eigen (metode Jacobi), SVD, dan PCA ditulis
 
 | Nama | NIM |
 | --- | --- |
-| _(menyusul)_ | _(menyusul)_ |
-| _(menyusul)_ | _(menyusul)_ |
-| _(menyusul)_ | _(menyusul)_ |
+| Cynthia Winda Wijaya | 13525066 |
+| Khasya Nurul Amini | 13525108 |
+| Ghina Emelia Yantes | 13525119 |
 
 ## Alur program
 
