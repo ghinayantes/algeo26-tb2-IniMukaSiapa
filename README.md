@@ -176,7 +176,7 @@ Parameter model diatur di `src/backend/app/config.py`. Setelah nilainya diubah, 
 
 #### `DEFAULT_K`
 Tipe: `int`
-Nilai bawaan: `50`
+Nilai bawaan: `80`
 
 Jumlah komponen utama (*eigenfaces*) yang dipakai. Nilainya harus bilangan bulat dengan `1 ≤ k ≤ r`, dengan `r` adalah banyaknya komponen yang tersedia. Nilai di luar rentang ini ditolak dengan pesan kesalahan. Nilai *k* yang sedang dipakai ditampilkan pada hasil pengenalan.
 

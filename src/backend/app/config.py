@@ -13,7 +13,7 @@ RESAMPLE = Image.Resampling.BICUBIC
 PIXEL_SCALE = 255.0
 
 # parameter
-DEFAULT_K = 50
+DEFAULT_K = 80
 TARGET_ENERGY = 0.95
 
 # path data
