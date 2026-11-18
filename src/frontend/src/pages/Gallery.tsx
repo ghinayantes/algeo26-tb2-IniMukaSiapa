@@ -20,7 +20,7 @@ export default function Gallery() {
 
       <section style={{ paddingBottom: 96 }}>
         <div className="container">
-          <SubjectDirectory subjects={subjects} error={error} onRetry={reload} />
+          <SubjectDirectory subjects={subjects} error={error} onRetry={reload} removable />
         </div>
       </section>
     </>

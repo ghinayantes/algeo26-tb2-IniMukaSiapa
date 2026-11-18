@@ -4,6 +4,7 @@ import type {
   ErrorBody,
   ModelStatus,
   RecognizeResult,
+  RemoveSubjectResult,
   Subject,
 } from './types'
 import { ApiError } from './errors'
@@ -78,6 +79,17 @@ export function addImages(
   fd.append('subject', subject)
   for (const f of files) fd.append('files', f)
   return request<AddImagesResult>('/api/dataset/images', { method: 'POST', body: fd })
+}
+
+// hanya foto tambahan yang terhapus, foto bawaan dataset tetap tersimpan
+export function removeSubject(subject: string): Promise<RemoveSubjectResult> {
+  if (USE_MOCK) return mock.removeSubject(subject)
+  return request<RemoveSubjectResult>(`/api/subjects/${encodeURIComponent(subject)}`, { method: 'DELETE' })
+}
+
+// foto tambahan dilayani dari /api/images/added/, versi tiruan memakai blob URL
+export function isAddedImage(src: string): boolean {
+  return src.startsWith('/api/images/added/') || src.startsWith('blob:')
 }
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024
