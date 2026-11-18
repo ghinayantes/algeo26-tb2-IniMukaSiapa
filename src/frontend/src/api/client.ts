@@ -81,7 +81,6 @@ export function addImages(
   return request<AddImagesResult>('/api/dataset/images', { method: 'POST', body: fd })
 }
 
-// hanya foto tambahan yang terhapus, foto bawaan dataset tetap tersimpan
 export function removeSubject(subject: string): Promise<RemoveSubjectResult> {
   if (USE_MOCK) return mock.removeSubject(subject)
   return request<RemoveSubjectResult>(`/api/subjects/${encodeURIComponent(subject)}`, { method: 'DELETE' })

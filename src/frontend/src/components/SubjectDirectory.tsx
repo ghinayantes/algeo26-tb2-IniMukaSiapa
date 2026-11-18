@@ -10,7 +10,6 @@ type Props = {
   error: string | null
   onRetry: () => void
   limit?: number
-  /** tampilkan tombol hapus foto tambahan di panel detail */
   removable?: boolean
 }
 
@@ -46,7 +45,6 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
   const nAdded = open ? open.images.filter(isAddedImage).length : 0
   const whole = !!open && nAdded === open.n_images
 
-  // pesan hilang sendiri setelah model baru selesai dan daftar sudah diperbarui
   const done = removed !== null && status?.state === 'ready' && status.version > removed.fromVersion
   useEffect(() => {
     if (!done) return

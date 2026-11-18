@@ -20,7 +20,6 @@ export function cropAspect(naturalWidth: number, naturalHeight: number): number 
   return Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, naturalWidth / naturalHeight))
 }
 
-// kotak potong yang mencakup seluruh foto berarti foto tidak perlu diubah
 export function coversWhole(area: PixelArea, naturalWidth: number, naturalHeight: number): boolean {
   const tol = 2
   return (

@@ -27,7 +27,6 @@ const cameraSupported = () => typeof navigator !== 'undefined' && !!navigator.me
 interface CropJob {
   id: number
   file: File
-  // foto kamera langsung dikenali setelah dipotong
   autoRun: boolean
 }
 
@@ -73,7 +72,6 @@ export default function Recognize() {
         ? `Data gagal disiapkan${status.message ? `: ${status.message}` : '. Periksa log server.'}`
         : null
 
-  // setiap foto masuk ke layar potong dulu sebelum dikenali
   const pick = useCallback((files: File[], autoRun = false) => {
     const f = files[0]
     const bad = validateImageFile(f)

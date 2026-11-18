@@ -175,11 +175,7 @@ def rollback_added(files):
                 pass
 
 def remove_subject(subject):
-    """Pindahkan foto tambahan milik subjek ke folder sampah sementara.
-
-    Foto bawaan dataset (train) tidak pernah disentuh. Return (trash, n):
-    folder sampah untuk dipulihkan/dibuang setelah retrain, dan jumlah foto.
-    """
+    # dipindah ke .trash_* dulu agar bisa dipulihkan kalau retrain gagal
     if not isinstance(subject, str) or not SUBJECT_RE.fullmatch(subject):
         raise InvalidSubjectError("Nama subjek tidak valid: gunakan 1-32 karakter huruf, angka, '_' atau '-'.")
     src = ADDED_DIR / subject
