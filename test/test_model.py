@@ -372,3 +372,8 @@ def test_cache_dibangun_ulang_saat_resample_berubah(data, monkeypatch):
 def test_k_numpy_integer_diterima(data):
     s = ready_store(data, k=np.int64(5))
     assert s.status()["k"] == 5 and type(s.status()["k"]) is int 
+
+def test_decide():
+    assert model_mod.decide(9.5, 9.5) == "recognized"   
+    assert model_mod.decide(9.51, 9.5) == "unknown"
+    assert model_mod.decide(1e9, None) == "recognized" 

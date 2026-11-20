@@ -1,5 +1,6 @@
 import logging
 import time
+import math
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, UploadFile, Request
@@ -7,9 +8,9 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 
-from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR
+from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR, DEFAULT_THRESHOLD
 from .dataset import read_upload, InvalidImageError, InvalidSubjectError, SubjectExistsError, SubjectNotFoundError, list_subjects
-from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize
+from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize, decide
 from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, RemoveSubjectOut, SubjectOut
 from .visual import eigenfaces_payload, query_images
 
@@ -124,7 +125,11 @@ async def subjects(request: Request):
             503: {"model": ErrorOut, "description": "Layanan tidak tersedia"},
         },
     )
-async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
+async def recognize_endpoint(request: Request, file: UploadFile = File(...), threshold: float | None = None):
+    if threshold is None:
+        threshold = DEFAULT_THRESHOLD
+    if threshold is not None and (not math.isfinite(threshold) or threshold < 0):
+        raise InvalidRequestError("Threshold harus bilangan tidak negatif.")
     data = await file.read(MAX_FILE_BYTES + 1)  # +1 byte untuk mendeteksi berkas yang melebihi batas
     if len(data) > MAX_FILE_BYTES:
         raise FileTooLargeError(f"Berkas {file.filename} lebih dari 5 MB.")
@@ -136,7 +141,9 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
     ms = (time.perf_counter() - time_start) * 1000.
     # dibuat setelah pengukuran agar elapsed_ms murni waktu pengenalan
     processed, reconstructed = query_images(model, x)
-    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist, processed_image=processed, reconstructed_image=reconstructed)
+    status = decide(dist, threshold)
+    unknown = status == "unknown"
+    return RecognizeOut(status= status, label=None if unknown else label, matched_image=None if unknown else "/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=threshold, elapsed_ms=ms, distance=dist, processed_image=processed, reconstructed_image=reconstructed)
 
 
 @app.get(

@@ -175,6 +175,11 @@ def dataset_fingerprint(files, data_root):
     blob = json.dumps(payload, sort_keys=True).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
 
+def decide(distance, threshold):
+    if threshold is not None and distance > threshold:
+        return "unknown"
+    return "recognized"
+
 class ModelStore:
     def __init__(self, k = DEFAULT_K, cache_path=None):
         self._k = k

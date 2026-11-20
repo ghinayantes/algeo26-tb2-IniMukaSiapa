@@ -15,6 +15,8 @@ PIXEL_SCALE = 255.0
 # parameter
 DEFAULT_K = 80
 TARGET_ENERGY = 0.95
+RECOMMENDED_THRESHOLD = 9.5
+DEFAULT_THRESHOLD = None
 
 # path data
 ROOT_DIR = Path(__file__).resolve().parent.parent
