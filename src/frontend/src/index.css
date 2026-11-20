@@ -1046,6 +1046,80 @@ a:hover {
   background: var(--accent);
   animation: none;
 }
+.progress-steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin-top: 16px;
+}
+.progress-steps span {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background 0.3s var(--ease);
+}
+.progress-steps span.done {
+  background: var(--accent);
+}
+.progress-steps span.now {
+  background: var(--accent);
+  animation: pulse-step 1s ease-in-out infinite alternate;
+}
+.progress-steps.failed span.done {
+  background: var(--ink-3);
+}
+@keyframes pulse-step {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.progress-log {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-s);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line-soft);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.progress-log:empty {
+  display: none;
+}
+.progress-log li {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+  color: var(--ink-3);
+  animation: rise 0.3s var(--ease) both;
+}
+.progress-log li span {
+  flex: none;
+  width: 1ch;
+}
+.progress-log li.done span {
+  color: var(--accent);
+}
+.progress-log li.now {
+  color: var(--ink);
+}
+.progress-log li.bad {
+  color: var(--bad);
+}
+.progress-log li:last-child.done {
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-steps span.now,
+  .progress-log li {
+    animation: none;
+  }
+}
 @keyframes indeterminate {
   from {
     transform: translateX(-100%);
