@@ -35,7 +35,6 @@ ERROR_TABLE = {
     UpdateInProgressError: (409, "UPDATE_IN_PROGRESS"),
     ModelNotReadyError: (503, "MODEL_NOT_READY"),
     FileTooLargeError: (413, "FILE_TOO_LARGE"),
-    InvalidKError: (400, "INVALID_K"),
 }
 
 @asynccontextmanager
@@ -133,7 +132,7 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...), thr
     if threshold is None:
         threshold = DEFAULT_THRESHOLD
     if threshold is not None and (not math.isfinite(threshold) or threshold < 0):
-        raise InvalidKError("Threshold harus bilangan tidak negatif.")
+        raise InvalidRequestError("Threshold harus bilangan tidak negatif.")
     data = await file.read(MAX_FILE_BYTES + 1)  # +1 byte untuk mendeteksi berkas yang melebihi batas
     if len(data) > MAX_FILE_BYTES:
         raise FileTooLargeError(f"Berkas {file.filename} lebih dari 5 MB.")

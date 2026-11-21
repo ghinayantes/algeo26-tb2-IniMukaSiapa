@@ -132,11 +132,11 @@ export default function Recognize() {
   }
 
   const run = async (f: File | null = file) => {
-    if (!f) return
+    if (!f || thresholdState.isInvalid) return
     setLoading(true)
     setError(null)
     try {
-      const r = await recognize(f, parseThreshold())
+      const r = await recognize(f, thresholdState.value)
       setResult(r)
       remember(f, r)
     } catch (e) {
@@ -146,17 +146,26 @@ export default function Recognize() {
     }
   }
 
-  const parseThreshold = (): number | null => {
-    const trimmed = thresholdInput.trim()
-    if (trimmed === '') return null
-    const num = Number(trimmed)
-    return Number.isFinite(num) && num >=0 ? num : null
-  }
-
-  const trimmedTreshold = thresholdInput.trim()
-  const parsedThresholdNumber = trimmedTreshold === '' ? null : Number(trimmedTreshold)
-  const invalidThreshold = 
-    parsedThresholdNumber !== null && (!Number.isFinite(parsedThresholdNumber) || parsedThresholdNumber < 0)
+  const thresholdState = (() => {
+    const raw = thresholdInput.trim()
+    if (raw === '') {
+      return {
+        value: null as number | null,
+        isNotNumber: false,
+        isNegative: false,
+        isInvalid: false,
+      }
+    }
+    const num = Number(raw)
+    const isNotNumber = !Number.isFinite(num)
+    const isNegative = !isNotNumber && num < 0
+    return {
+      value: isNotNumber || isNegative ? null : num,
+      isNotNumber,
+      isNegative,
+      isInvalid: isNotNumber || isNegative,
+    }
+  })()
 
   const seenRef = useRef<HTMLElement>(null)
   const outputRef = useRef<HTMLDivElement>(null)
@@ -173,7 +182,7 @@ export default function Recognize() {
     return () => cancelAnimationFrame(id)
   }, [result])
 
-  const onCapture = useCallback((f: File) => pick([f], true), [pick])
+  const onCapture = useCallback((f: File) => pick([f], false), [pick])
 
   const confirmCrop = (f: File) => {
     const autoRun = cropping?.autoRun
@@ -341,29 +350,28 @@ export default function Recognize() {
                           <button
                             type="button"
                             className="th-quick"
-                            onClick={() => setThresholdInput(thresholdInput === '9.5' ? '' : '9.5')}
+                            onClick={() => setThresholdInput(thresholdInput === '9.0' ? '' : '9.0')}
                             disabled={loading}
                           >
-                            {thresholdInput === '9.5' ? 'Kosongkan' : 'Pakai 9.5'}
+                            {thresholdInput === '9.0' ? 'Kosongkan' : 'Pakai 9.0'}
                           </button>
                         </div>
-                        <div className={`th-box ${invalidThreshold ? 'is-invalid' : ''}`}>
+                        <div className={`th-box ${thresholdState.isInvalid ? 'is-invalid' : ''}`}>
                           <span className="th-prefix" aria-hidden="true">τ</span>
                           <input
                             id="threshold-input"
-                            type="number"
-                            step="any"
-                            min="0"
+                            type="text"
+                            inputMode="decimal"
                             className="th-input"
-                            aria-invalid={invalidThreshold}
-                            placeholder="Misal: 9.5 (default = kosong)"
+                            aria-invalid={thresholdState.isInvalid}
+                            placeholder="Misal: 9.0 (default = kosong)"
                             value={thresholdInput}
                             onChange={(e) => setThresholdInput(e.target.value)}
                             disabled={loading}
                           />
                         </div>
-                        {invalidThreshold ? (
-                          <p className="th-error" role="alert"><span aria-hidden="true">!</span>Threshold tidak boleh kurang dari 0.</p>) : (
+                        {thresholdState.isInvalid ? (
+                          <p className="th-error" role="alert"><span aria-hidden="true">!</span><span>{thresholdState.isNotNumber ? 'Threshold harus berupa angka yang valid.' : 'Threshold tidak boleh kurang dari 0.'}</span></p>) : (
                           <p className="th-hint">Jarak lebih besar dari threshold dianggap belum dikenal.</p>
                           )}
                       </div>
@@ -373,7 +381,7 @@ export default function Recognize() {
                             type="button"
                             className="btn btn-primary btn-lg btn-arrow"
                             onClick={() => run()}
-                            disabled={loading || !ready || invalidThreshold}
+                            disabled={loading || !ready || thresholdState.isInvalid}
                           >
                             {loading && <span className="spinner" />}
                             {loading ? 'Mencari…' : 'Kenali'}

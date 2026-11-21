@@ -55,6 +55,7 @@ export type ErrorCode =
   | 'UPDATE_IN_PROGRESS'
   | 'INTERNAL_ERROR'
   | 'NETWORK_ERROR'
+  | 'INVALID_REQUEST'
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string }

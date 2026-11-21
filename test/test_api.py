@@ -411,7 +411,7 @@ def test_recognize_threshold_dari_pengguna(klien, data_uji):
 @pytest.mark.parametrize("nilai", ["-1", "nan", "inf"])
 def test_recognize_threshold_tidak_valid(klien, nilai):
     berkas = {"file": ("q.png", ke_bytes(citra_subjek(2, 8)), "image/png")}
-    cek_error(klien.post("/api/recognize", params={"threshold": nilai}, files=berkas), 400, "INVALID_K")
+    cek_error(klien.post("/api/recognize", params={"threshold": nilai}, files=berkas), 400, "INVALID_REQUEST")
 
 def test_error_tak_terduga_jadi_500_tanpa_jejak(klien, monkeypatch):
     rahasia = "RAHASIA_INTERNAL /home/server/app/model.py line 42"

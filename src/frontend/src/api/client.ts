@@ -69,7 +69,7 @@ export function recognize(file: File, threshold?: number | null): Promise<Recogn
   return request<RecognizeResult>(`/api/recognize${query}`, { method: 'POST', body: fd })
 }
 
-export const RECOMMENDED_THRESHOLD = 9.5
+export const RECOMMENDED_THRESHOLD = 9.0
 
 export function addImages(
   mode: 'existing' | 'new',
