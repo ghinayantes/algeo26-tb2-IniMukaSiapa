@@ -408,10 +408,10 @@ def test_recognize_threshold_dari_pengguna(klien, data_uji):
     assert res["label"] is None and res["matched_image"] is None
     assert res["distance"] > 0.001 and res["threshold"] == pytest.approx(1e-4)
 
-    @pytest.mark.parametrize("nilai", ["-1", "nan", "inf"])
-    def test_recognize_threshold_tidak_valid(klien, nilai):
-        berkas = {"file": ("q.png", ke_bytes(citra_subjek(2, 8)), "image/png")}
-        cek_error(klien.post("/api/recognize", params={"threshold": nilai}, files=berkas), 400, "INVALID_K")
+@pytest.mark.parametrize("nilai", ["-1", "nan", "inf"])
+def test_recognize_threshold_tidak_valid(klien, nilai):
+    berkas = {"file": ("q.png", ke_bytes(citra_subjek(2, 8)), "image/png")}
+    cek_error(klien.post("/api/recognize", params={"threshold": nilai}, files=berkas), 400, "INVALID_K")
 
 def test_error_tak_terduga_jadi_500_tanpa_jejak(klien, monkeypatch):
     rahasia = "RAHASIA_INTERNAL /home/server/app/model.py line 42"

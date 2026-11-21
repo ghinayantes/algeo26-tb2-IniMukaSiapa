@@ -153,6 +153,11 @@ export default function Recognize() {
     return Number.isFinite(num) && num >=0 ? num : null
   }
 
+  const trimmedTreshold = thresholdInput.trim()
+  const parsedThresholdNumber = trimmedTreshold === '' ? null : Number(trimmedTreshold)
+  const invalidThreshold = 
+    parsedThresholdNumber !== null && (!Number.isFinite(parsedThresholdNumber) || parsedThresholdNumber < 0)
+
   const seenRef = useRef<HTMLElement>(null)
   const outputRef = useRef<HTMLDivElement>(null)
   const showSeen = () => seenRef.current && smoothScrollTo(seenRef.current, { offset: navOffset() })
@@ -274,6 +279,25 @@ export default function Recognize() {
                           padding: 10px 16px;
                           transition: border-color 0.15s ease, background 0.15s ease;
                         }
+                        .th-box.is-invalid {
+                          border-color: rgba(248, 113, 113, 0.65);
+                          background: rgba(248, 113, 113, 0.05);
+                        }
+
+                        .th-box.is-invalid:focus-within {
+                          border-color: rgba(248, 113, 113, 0.9);
+                          background: rgba(248, 113, 113, 0.07);
+                        }
+
+                        .th-error {
+                          margin: 0;
+                          display: flex;
+                          align-items: center;
+                          gap: 6px;
+                          font-size: 0.78rem;
+                          line-height: 1.4;
+                          color: #fca5a5;
+                        }
                         .th-box:focus-within {
                           border-color: rgba(255, 255, 255, 0.36);
                           background: rgba(255, 255, 255, 0.055);
@@ -323,7 +347,7 @@ export default function Recognize() {
                             {thresholdInput === '9.5' ? 'Kosongkan' : 'Pakai 9.5'}
                           </button>
                         </div>
-                        <div className="th-box">
+                        <div className={`th-box ${invalidThreshold ? 'is-invalid' : ''}`}>
                           <span className="th-prefix" aria-hidden="true">τ</span>
                           <input
                             id="threshold-input"
@@ -331,13 +355,17 @@ export default function Recognize() {
                             step="any"
                             min="0"
                             className="th-input"
-                            placeholder="Misal: 9.5 (kosong = default)"
+                            aria-invalid={invalidThreshold}
+                            placeholder="Misal: 9.5 (default = kosong)"
                             value={thresholdInput}
                             onChange={(e) => setThresholdInput(e.target.value)}
                             disabled={loading}
                           />
                         </div>
-                        <p className="th-hint">Jarak lebih besar dari threshold dianggap belum dikenal.</p>
+                        {invalidThreshold ? (
+                          <p className="th-error" role="alert"><span aria-hidden="true">!</span>Threshold tidak boleh kurang dari 0.</p>) : (
+                          <p className="th-hint">Jarak lebih besar dari threshold dianggap belum dikenal.</p>
+                          )}
                       </div>
                       <div className="preview-actions">
                         {!result && (
@@ -345,7 +373,7 @@ export default function Recognize() {
                             type="button"
                             className="btn btn-primary btn-lg btn-arrow"
                             onClick={() => run()}
-                            disabled={loading || !ready}
+                            disabled={loading || !ready || invalidThreshold}
                           >
                             {loading && <span className="spinner" />}
                             {loading ? 'Mencari…' : 'Kenali'}
