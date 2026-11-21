@@ -59,6 +59,7 @@ export default function Recognize() {
   const [camera, setCamera] = useState(false)
   const [cropping, setCropping] = useState<CropJob | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [thresholdInput, setThresholdInput] = useState<string>('')
   const thumbs = useRef(new Set<string>())
   const preview = useObjectUrl(file)
   const resultRef = useRef<HTMLElement>(null)
@@ -135,7 +136,7 @@ export default function Recognize() {
     setLoading(true)
     setError(null)
     try {
-      const r = await recognize(f)
+      const r = await recognize(f, parseThreshold())
       setResult(r)
       remember(f, r)
     } catch (e) {
@@ -143,6 +144,13 @@ export default function Recognize() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const parseThreshold = (): number | null => {
+    const trimmed = thresholdInput.trim()
+    if (trimmed === '') return null
+    const num = Number(trimmed)
+    return Number.isFinite(num) && num >=0 ? num : null
   }
 
   const seenRef = useRef<HTMLElement>(null)
@@ -224,6 +232,113 @@ export default function Recognize() {
                   ) : (
                     <div className="studio-preview">
                       {preview && <img className="face" src={preview} alt="Foto yang akan dikenali" />}
+                      <style>{`
+                        .th-wrap {
+                          display: flex;
+                          flex-direction: column;
+                          gap: 8px;
+                          width: 100%;
+                          max-width: 320px;
+                        }
+                        .th-top {
+                          display: flex;
+                          align-items: center;
+                          justify-content: space-between;
+                          gap: 8px;
+                          font-size: 0.875rem;
+                        }
+                        .th-label {
+                          color: rgba(255, 255, 255, 0.82);
+                          font-weight: 500;
+                        }
+                        .th-quick {
+                          background: transparent;
+                          border: 1px solid rgba(255, 255, 255, 0.14);
+                          color: rgba(255, 255, 255, 0.72);
+                          border-radius: 999px;
+                          padding: 2px 10px;
+                          font-size: 0.75rem;
+                          cursor: pointer;
+                        }
+                        .th-quick:hover:not(:disabled) {
+                          border-color: rgba(255, 255, 255, 0.32);
+                          color: #fff;
+                        }
+                        .th-box {
+                          display: flex;
+                          align-items: center;
+                          gap: 10px;
+                          background: rgba(255, 255, 255, 0.035);
+                          border: 1px solid rgba(255, 255, 255, 0.14);
+                          border-radius: 999px;
+                          padding: 10px 16px;
+                          transition: border-color 0.15s ease, background 0.15s ease;
+                        }
+                        .th-box:focus-within {
+                          border-color: rgba(255, 255, 255, 0.36);
+                          background: rgba(255, 255, 255, 0.055);
+                        }
+                        .th-prefix {
+                          color: rgba(255, 255, 255, 0.45);
+                          font-size: 0.95rem;
+                          user-select: none;
+                        }
+                        .th-input {
+                          width: 100%;
+                          background: transparent;
+                          border: none;
+                          outline: none;
+                          color: #fff;
+                          font-size: 0.95rem;
+                        }
+                        .th-input::placeholder {
+                          color: rgba(255, 255, 255, 0.38);
+                        }
+                        .th-input::-webkit-outer-spin-button,
+                        .th-input::-webkit-inner-spin-button {
+                          -webkit-appearance: none;
+                          margin: 0;
+                        }
+                        .th-input[type='number'] {
+                          -moz-appearance: textfield;
+                        }
+                        .th-hint {
+                          margin: 0;
+                          font-size: 0.78rem;
+                          color: rgba(255, 255, 255, 0.52);
+                        }
+                      `}</style>
+
+                      <div className="th-wrap">
+                        <div className="th-top">
+                          <label htmlFor="threshold-input" className="th-label">
+                            Threshold
+                          </label>
+                          <button
+                            type="button"
+                            className="th-quick"
+                            onClick={() => setThresholdInput(thresholdInput === '9.5' ? '' : '9.5')}
+                            disabled={loading}
+                          >
+                            {thresholdInput === '9.5' ? 'Kosongkan' : 'Pakai 9.5'}
+                          </button>
+                        </div>
+                        <div className="th-box">
+                          <span className="th-prefix" aria-hidden="true">τ</span>
+                          <input
+                            id="threshold-input"
+                            type="number"
+                            step="any"
+                            min="0"
+                            className="th-input"
+                            placeholder="Misal: 9.5 (kosong = default)"
+                            value={thresholdInput}
+                            onChange={(e) => setThresholdInput(e.target.value)}
+                            disabled={loading}
+                          />
+                        </div>
+                        <p className="th-hint">Jarak lebih besar dari threshold dianggap belum dikenal.</p>
+                      </div>
                       <div className="preview-actions">
                         {!result && (
                           <button
@@ -273,6 +388,7 @@ export default function Recognize() {
                           <p className="result-note">
                             Jarak <strong>{fmt(result.distance, 2)}</strong>
                             <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>
+                            Threshold: <strong>{result.threshold != null ? fmt(result.threshold, 2): 'Tidak aktif'}</strong>
                           </p>
                           <p className="result-time">
                             Pencarian selesai dalam {Math.max(1, Math.round(result.elapsed_ms))} ms.
