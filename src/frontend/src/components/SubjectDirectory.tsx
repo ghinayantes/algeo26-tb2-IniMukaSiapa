@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { errorMessage, isAddedImage, removeSubject } from '../api/client'
 import type { Subject } from '../api/types'
 import { useModelStatus } from '../hooks/useModelStatus'
 import { Banner, CloseIcon } from './ui'
+
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 type Props = {
   subjects: Subject[] | null
@@ -69,17 +71,51 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
     }
   }
 
+  const sheetRef = useRef<HTMLDivElement>(null)
+  // tombol yang membuka dialog; fokus dikembalikan ke sini setelah dialog ditutup
+  const openerRef = useRef<HTMLElement | null>(null)
+  // bergantung pada id, bukan objek subjek, agar polling status tidak memicu ulang efek ini
+  const openKey = open?.id ?? null
+
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    if (!openKey) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        close()
+        return
+      }
+      const sheet = sheetRef.current
+      if (e.key !== 'Tab' || !sheet) return
+      const items = Array.from(sheet.querySelectorAll<HTMLElement>(FOCUSABLE))
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (!sheet.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
+    document.body.style.setProperty('overflow', 'hidden')
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      document.body.style.removeProperty('overflow')
+      // dialog yang dibuka lewat tautan ?subjek= tidak punya pembuka; pakai kartu subjeknya
+      const opener = openerRef.current?.isConnected
+        ? openerRef.current
+        : document.querySelector<HTMLElement>(`[data-subject="${CSS.escape(openKey)}"]`)
+      openerRef.current = null
+      opener?.focus({ preventScroll: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [openKey])
 
   return (
     <>
@@ -150,7 +186,11 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
               key={s.id}
               type="button"
               className="subject-card"
-              onClick={() => setParams({ subjek: s.id }, { preventScrollReset: true })}
+              data-subject={s.id}
+              onClick={(e) => {
+                openerRef.current = e.currentTarget
+                setParams({ subjek: s.id }, { preventScrollReset: true })
+              }}
             >
               {s.images[0] ? (
                 <img className="face" src={s.images[0]} alt="" loading="lazy" />
@@ -177,6 +217,7 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
       {open && (
         <div className="sheet-backdrop" onClick={close}>
           <div
+            ref={sheetRef}
             className="sheet"
             role="dialog"
             aria-modal="true"
@@ -216,7 +257,13 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
                         {removing && <span className="spinner" />}
                         Ya, hapus
                       </button>
-                      <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)} disabled={removing}>
+                      <button
+                        type="button"
+                        className="btn btn-quiet"
+                        onClick={() => setConfirming(false)}
+                        disabled={removing}
+                        autoFocus
+                      >
                         Batal
                       </button>
                     </div>
