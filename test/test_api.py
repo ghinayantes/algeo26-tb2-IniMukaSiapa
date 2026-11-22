@@ -394,6 +394,25 @@ def test_recognize_tanpa_berkas(klien):
     cek_error(res, 400)
 
 
+def test_recognize_threshold_dari_pengguna(klien, data_uji):
+    data = (data_uji / "train" / "s04" / "s04_02.jpg").read_bytes()
+    berkas = {"file": ("q.jpg", data, "image/jpeg")}
+
+    ok = klien.post("/api/recognize", params={"threshold": 1e-4}, files=berkas).json()
+    assert ok["status"] == "recognized" and ok["label"] == "s04"
+    assert ok["threshold"] == pytest.approx(1e-4)
+
+    asing = {"file": ("q.png", ke_bytes(citra_subjek(2, 8)), "image/png")}
+    res = klien.post("/api/recognize", params={"threshold": 1e-4}, files=asing).json()
+    assert res["status"] == "unknown"
+    assert res["label"] is None and res["matched_image"] is None
+    assert res["distance"] > 0.001 and res["threshold"] == pytest.approx(1e-4)
+
+@pytest.mark.parametrize("nilai", ["-1", "nan", "inf"])
+def test_recognize_threshold_tidak_valid(klien, nilai):
+    berkas = {"file": ("q.png", ke_bytes(citra_subjek(2, 8)), "image/png")}
+    cek_error(klien.post("/api/recognize", params={"threshold": nilai}, files=berkas), 400, "INVALID_REQUEST")
+
 def test_error_tak_terduga_jadi_500_tanpa_jejak(klien, monkeypatch):
     rahasia = "RAHASIA_INTERNAL /home/server/app/model.py line 42"
 
