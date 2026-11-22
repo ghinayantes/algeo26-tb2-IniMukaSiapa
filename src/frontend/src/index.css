@@ -326,7 +326,8 @@ a:hover {
 }
 .nav.is-floating .nav-inner {
   max-width: calc(var(--max) - 24px);
-  padding: 0 10px 0 22px;
+  padding: 0 8px 0 10px;
+  gap: 22px;
   background: rgb(255 255 255 / 0.82);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -352,6 +353,21 @@ a:hover {
   width: 22px;
   height: 22px;
 }
+.nav-logo {
+  box-sizing: content-box;
+  flex: none;
+  height: 20px;
+  width: auto;
+  padding: 7px 12px;
+  margin-right: -8px;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #3554d6 0%, #4a6ddf 100%);
+}
+@media (max-width: 960px) {
+  .nav-logo {
+    display: none;
+  }
+}
 .nav-links {
   display: flex;
   gap: 4px;
@@ -368,6 +384,7 @@ a:hover {
   color: var(--ink-2);
   text-decoration: none;
   transition: color 0.2s, background 0.2s;
+  white-space: nowrap;
 }
 .nav-links a:hover {
   color: var(--ink);
@@ -384,38 +401,98 @@ a:hover {
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 10px;
-  border-radius: 980px;
-  background: var(--surface);
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.6);
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 14px;
-  color: var(--ink-2);
+  font-weight: 500;
+  color: var(--ink);
   white-space: nowrap;
 }
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ink-3);
+.status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px 0 11px;
+}
+.status-pill .status-glyph {
+  margin-left: 11px;
+  margin-right: -2px;
+}
+.status-detail {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  box-shadow: inset 1px 0 0 var(--line);
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.status-text b,
+.status-detail b {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-glyph {
+  --c: var(--ink-3);
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 1.5px;
   flex: none;
 }
-.status-dot.ready {
-  background: var(--ok);
-  box-shadow: 0 0 0 3px rgb(22 163 74 / 0.18);
+.status-glyph i {
+  width: 3px;
+  height: 3px;
+  border-radius: 0.5px;
+  background: var(--c);
+  opacity: 0.3;
 }
-.status-dot.training {
-  background: var(--warn);
-  animation: pulse 1.2s ease-in-out infinite;
+.status-glyph.ready {
+  --c: var(--ok);
 }
-.status-dot.error,
-.status-dot.offline {
-  background: var(--bad);
+.status-glyph.ready i {
+  opacity: 1;
 }
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-    transform: scale(0.8);
+.status-glyph.ready i:nth-child(odd) {
+  opacity: 0.55;
+}
+.status-glyph.training,
+.status-glyph.checking {
+  --c: var(--warn);
+}
+.status-glyph.checking {
+  --c: var(--ink-3);
+}
+.status-glyph.training i,
+.status-glyph.checking i {
+  animation: glyph-scan 1.35s steps(1) infinite;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+.status-glyph.error,
+.status-glyph.offline {
+  --c: var(--bad);
+}
+.status-glyph.error i:nth-child(odd),
+.status-glyph.offline i:nth-child(odd) {
+  opacity: 1;
+}
+@keyframes glyph-scan {
+  0% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-glyph i {
+    animation: none !important;
   }
 }
 
@@ -440,9 +517,9 @@ a:hover {
   .status-pill .status-detail {
     display: none;
   }
-  .status-pill {
-    padding: 6px 10px 6px 9px;
-    gap: 6px;
+  .status-text {
+    padding: 0 10px 0 9px;
+    gap: 7px;
   }
   .nav-spacer {
     display: none;
@@ -464,10 +541,18 @@ a:hover {
 }
 
 .section {
-  padding: 136px 0;
+  --section-y: clamp(72px, 9vw, 112px);
+  padding: var(--section-y) 0;
 }
 .section-tight {
   padding: 56px 0;
+}
+/* jarak antarbagian tidak dijumlahkan: dua bagian berurutan berjarak satu kali --section-y */
+.section + .section {
+  padding-top: 0;
+}
+.section-tight + .section:not(.section-tight) {
+  padding-top: calc(var(--section-y) - 56px);
 }
 .section.dark > .container,
 .section-alt > .container {
@@ -1462,8 +1547,8 @@ a:hover {
 
 .footer {
   padding: 28px 0 40px;
-  background: rgb(255 255 255 / 0.6);
-  border-top: 1px solid var(--line-soft);
+  background: rgb(243 244 249 / 0.9);
+  border-top: 1px solid var(--line);
   font-size: 14px;
   color: var(--ink-3);
 }
@@ -1471,7 +1556,42 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
+}
+.footer-title {
+  display: grid;
+  max-width: 540px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.footer-course {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.footer-title strong {
+  margin: 6px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+/* logo asli berwarna putih, jadi perlu alas gelap agar terbaca di latar terang */
+.footer-logo {
+  box-sizing: content-box;
+  height: 28px;
+  width: auto;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #3554d6 0%, #4a6ddf 100%);
+  box-shadow: 0 8px 22px rgb(var(--blue-rgb) / 0.22);
 }
 
 .stack > * + * {
@@ -1727,6 +1847,39 @@ a:hover {
     radial-gradient(55% 50% at 0% 100%, #efe7ff, transparent 70%),
     var(--bg);
   pointer-events: none;
+}
+.pixel-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(var(--blue-rgb) / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--blue-rgb) / 0.035) 1px, transparent 1px);
+  background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(ellipse 58% 65% at 50% 50%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 58% 65% at 50% 50%, transparent 55%, #000 100%);
+}
+.pixel-grid span {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  background: rgb(var(--blue-rgb) / 0.07);
+  opacity: 0;
+  animation: pixel-blink 7s var(--ease) infinite;
+}
+@keyframes pixel-blink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  40%,
+  60% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-grid span {
+    animation: none;
+  }
 }
 .pixel-wind {
   position: absolute;

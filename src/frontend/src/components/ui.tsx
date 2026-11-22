@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useModelStatus } from '../hooks/useModelStatus'
 import { useObjectUrl } from '../hooks/useObjectUrl'
@@ -50,6 +50,7 @@ export function Nav() {
   return (
     <header className={floating ? 'nav is-floating' : 'nav'}>
       <nav className="container nav-inner" aria-label="Navigasi utama">
+        <img className="nav-logo" src="/itb-stei.png" alt="Institut Teknologi Bandung dan STEI ITB" />
         <NavLink to="/" className="brand" end>
           <FaceMark className="brand-mark" />
           <span className="brand-text">IniMukaSiapa</span>
@@ -87,12 +88,22 @@ const STATE_TEXT = {
   error: 'Bermasalah',
 } as const
 
+function StatusGlyph({ state }: { state: string }) {
+  return (
+    <span className={`status-glyph ${state}`} aria-hidden="true">
+      {Array.from({ length: 9 }, (_, i) => (
+        <i key={i} style={{ '--i': i } as CSSProperties} />
+      ))}
+    </span>
+  )
+}
+
 export function StatusPill() {
   const { status, error } = useModelStatus()
   if (error && !status) {
     return (
       <span className="status-pill" role="status" title={error}>
-        <span className="status-dot offline" />
+        <StatusGlyph state="offline" />
         <span className="status-text">Terputus</span>
       </span>
     )
@@ -100,24 +111,32 @@ export function StatusPill() {
   if (!status) {
     return (
       <span className="status-pill" role="status">
-        <span className="status-dot" />
+        <StatusGlyph state="checking" />
         <span className="status-text">Memeriksa…</span>
       </span>
     )
   }
-  const detail =
-    status.state === 'training' ? 'memproses foto baru' : status.state === 'ready' ? `${status.n_subjects} orang` : ''
+  const ready = status.state === 'ready'
+  const detail = status.state === 'training' ? 'foto baru' : null
   return (
     <span
       className="status-pill"
       role="status"
       aria-live="polite"
-      aria-label={`Model ${STATE_TEXT[status.state]}`}
+      aria-label={ready ? `Model siap, dataset saat ini ${status.n_subjects} orang` : `Model ${STATE_TEXT[status.state]}`}
       title={status.message ?? `Model versi ${status.version}, memakai ${status.k} komponen`}
     >
-      <span className={`status-dot ${status.state === 'empty' ? 'training' : status.state}`} />
-      <span className="status-text">{STATE_TEXT[status.state]}</span>
-      <span className="status-detail muted">{detail}</span>
+      <StatusGlyph state={status.state === 'empty' ? 'training' : status.state} />
+      <span className="status-text">
+        {ready ? (
+          <>
+            Dataset saat ini: <b>{status.n_subjects}</b> orang
+          </>
+        ) : (
+          STATE_TEXT[status.state]
+        )}
+      </span>
+      {detail && <span className="status-detail">{detail}</span>}
     </span>
   )
 }
