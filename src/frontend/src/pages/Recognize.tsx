@@ -4,6 +4,7 @@ import { errorMessage, recognize, RECOMMENDED_THRESHOLD, validateImageFile } fro
 import type { RecognizeResult } from '../api/types'
 import FaceCropper from '../components/FaceCropper'
 import FloatingFaces from '../components/FloatingFaces'
+import FloatingFormulas from '../components/FloatingFormulas'
 import CloudHead from '../components/CloudHead'
 import PipelineSim from '../components/PipelineSim'
 import SubjectDirectory from '../components/SubjectDirectory'
@@ -223,6 +224,7 @@ export default function Recognize() {
           <span className="c5" />
           <span className="c6" />
         </div>
+        <FloatingFormulas />
         <FloatingFaces />
         <div className="hero-art" aria-hidden="true">
           <CloudHead />

@@ -1689,6 +1689,48 @@ a:hover {
   }
 }
 
+.hero-formulas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-formula {
+  position: absolute;
+  white-space: nowrap;
+  color: #fff;
+  opacity: 0;
+  text-shadow: 0 2px 14px rgb(17 46 205 / 0.35);
+  animation:
+    formula-in 1.4s ease-out var(--delay) forwards,
+    formula-drift var(--dur) ease-in-out calc(var(--delay) * -3) infinite alternate;
+}
+.hero-formula.is-far {
+  filter: blur(0.6px);
+}
+.hero-formula .tex-inline .katex {
+  color: inherit;
+  font-size: 1em;
+}
+@keyframes formula-in {
+  to { opacity: var(--alpha); }
+}
+@keyframes formula-drift {
+  from { translate: var(--ox) 0; rotate: 0deg; }
+  to { translate: calc(var(--ox) + var(--dx)) var(--dy); rotate: var(--rot); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-formula {
+    opacity: var(--alpha);
+    translate: var(--ox) 0;
+    animation: none;
+  }
+}
+@media (max-width: 1180px) {
+  .hero-formulas { display: none; }
+}
+
 .floating-faces {
   position: absolute;
   inset: 0;
