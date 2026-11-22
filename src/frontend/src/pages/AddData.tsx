@@ -289,9 +289,12 @@ export default function AddData() {
                     aria-valuemax={steps.length}
                     aria-valuenow={Math.min(shown, steps.length)}
                   >
-                    {steps.map((_, i) => (
-                      <span key={i} className={i < shown ? 'done' : i === shown && !failed ? 'now' : ''} />
-                    ))}
+                    <span
+                      className={`progress-fill ${!finished && !failed ? 'running' : ''}`}
+                      style={{
+                        width: `${(Math.min(shown + (finished || failed ? 0 : 0.5), steps.length) / steps.length) * 100}%`,
+                      }}
+                    />
                   </div>
                   <ol className="progress-log">
                     {steps.map((label, i) => {
