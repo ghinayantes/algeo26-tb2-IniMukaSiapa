@@ -4,7 +4,7 @@ import { errorMessage, recognize, RECOMMENDED_THRESHOLD, validateImageFile } fro
 import type { RecognizeResult } from '../api/types'
 import FaceCropper from '../components/FaceCropper'
 import FloatingFaces from '../components/FloatingFaces'
-import NightSky from '../components/NightSky'
+import CloudHead from '../components/CloudHead'
 import PipelineSim from '../components/PipelineSim'
 import SubjectDirectory from '../components/SubjectDirectory'
 import WebcamCapture from '../components/WebcamCapture'
@@ -215,9 +215,19 @@ export default function Recognize() {
   return (
     <>
       <div className="hero-stage">
-        <NightSky />
+        <div className="hero-clouds" aria-hidden="true">
+          <span className="c1" />
+          <span className="c2" />
+          <span className="c3" />
+          <span className="c4" />
+          <span className="c5" />
+          <span className="c6" />
+        </div>
         <FloatingFaces />
-        <section className="hero">
+        <div className="hero-art" aria-hidden="true">
+          <CloudHead />
+        </div>
+        <section className="hero hero-split">
           <div className="container">
             <Reveal>
               <h1 className="display">Ini muka <em>siapa?</em></h1>
@@ -230,6 +240,11 @@ export default function Recognize() {
           <div className="container">
             <Reveal delay={120}>
               <section ref={resultRef} className="card studio" aria-label="Pengenalan wajah">
+                <div className="window-bar" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </div>
                 <div className="studio-panel">
                   <h2 className="studio-title">Foto Anda</h2>
                   {camera ? (
@@ -279,7 +294,8 @@ export default function Recognize() {
                         <summary>
                           Pengaturan lanjutan
                           <span className="advanced-summary">
-                            Batas jarak: {thresholdState.value != null ? fmt(thresholdState.value, 1) : 'tidak aktif'}
+                            <span className="advanced-summary-label">Batas jarak: </span>
+                            {thresholdState.value != null ? fmt(thresholdState.value, 1) : 'tidak aktif'}
                           </span>
                         </summary>
                         <div className="advanced-body">
