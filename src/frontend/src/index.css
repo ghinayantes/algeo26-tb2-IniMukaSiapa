@@ -368,12 +368,13 @@ a:hover {
     padding: 6px 9px;
     font-size: 13px;
   }
-  .status-pill .status-detail,
-  .status-pill .status-text {
+  /* teks status tetap tampil agar arti titik warna tidak bergantung pada warna saja */
+  .status-pill .status-detail {
     display: none;
   }
   .status-pill {
-    padding: 8px;
+    padding: 6px 10px 6px 9px;
+    gap: 6px;
   }
   .nav-spacer {
     display: none;
