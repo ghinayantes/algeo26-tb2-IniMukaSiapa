@@ -73,7 +73,7 @@ async function mockConversions(file: File): Promise<[string, string] | [null, nu
 
 export async function recognize(file: File, threshold?: number | null): Promise<RecognizeResult> {
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)){
-    throw new ApiError('INVALID_K', 'Threshold harus bilangan tidak negatif.', 400)
+    throw new ApiError('INVALID_REQUEST', 'Threshold harus bilangan tidak negatif.', 400)
   }
   const [processed_image, reconstructed_image] = await mockConversions(file)
   await sleep(700)

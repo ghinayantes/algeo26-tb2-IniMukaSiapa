@@ -23,9 +23,6 @@ class FileTooLargeError(Exception):
 class InvalidRequestError(Exception):
     pass
 
-class InvalidKError(Exception):
-    pass
-
 ERROR_TABLE = {
     InvalidImageError: (400, "INVALID_IMAGE"),
     InvalidSubjectError: (400, "INVALID_SUBJECT"),
