@@ -60,6 +60,7 @@ export default function Recognize() {
   const [cropping, setCropping] = useState<CropJob | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [thresholdInput, setThresholdInput] = useState<string>('')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const thumbs = useRef(new Set<string>())
   const preview = useObjectUrl(file)
   const resultRef = useRef<HTMLElement>(null)
@@ -156,7 +157,7 @@ export default function Recognize() {
         isInvalid: false,
       }
     }
-    const num = Number(raw)
+    const num = Number(raw.replace(',', '.'))
     const isNotNumber = !Number.isFinite(num)
     const isNegative = !isNotNumber && num < 0
     return {
@@ -168,6 +169,17 @@ export default function Recognize() {
   })()
   const recommendedText = RECOMMENDED_THRESHOLD.toFixed(1)
   const usingRecommended = thresholdState.value === RECOMMENDED_THRESHOLD
+
+  // panel lanjutan mengambang di atas foto, jadi ditutup saat pengguna mengklik di luarnya
+  const advancedRef = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (!advancedOpen) return
+    const onDown = (e: PointerEvent) => {
+      if (!advancedRef.current?.contains(e.target as Node)) setAdvancedOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [advancedOpen])
 
   const seenRef = useRef<HTMLElement>(null)
   const outputRef = useRef<HTMLDivElement>(null)
@@ -248,135 +260,67 @@ export default function Recognize() {
                   ) : (
                     <div className="studio-preview">
                       {preview && <img className="face" src={preview} alt="Foto yang akan dikenali" />}
-                      <style>{`
-                        .th-wrap {
-                          display: flex;
-                          flex-direction: column;
-                          gap: 8px;
-                          width: 100%;
-                          max-width: 320px;
-                        }
-                        .th-top {
-                          display: flex;
-                          align-items: center;
-                          justify-content: space-between;
-                          gap: 8px;
-                          font-size: 0.875rem;
-                        }
-                        .th-label {
-                          color: rgba(255, 255, 255, 0.82);
-                          font-weight: 500;
-                        }
-                        .th-quick {
-                          background: transparent;
-                          border: 1px solid rgba(255, 255, 255, 0.14);
-                          color: rgba(255, 255, 255, 0.72);
-                          border-radius: 999px;
-                          padding: 2px 10px;
-                          font-size: 0.75rem;
-                          cursor: pointer;
-                        }
-                        .th-quick:hover:not(:disabled) {
-                          border-color: rgba(255, 255, 255, 0.32);
-                          color: #fff;
-                        }
-                        .th-box {
-                          display: flex;
-                          align-items: center;
-                          gap: 10px;
-                          background: rgba(255, 255, 255, 0.035);
-                          border: 1px solid rgba(255, 255, 255, 0.14);
-                          border-radius: 999px;
-                          padding: 10px 16px;
-                          transition: border-color 0.15s ease, background 0.15s ease;
-                        }
-                        .th-box.is-invalid {
-                          border-color: rgba(248, 113, 113, 0.65);
-                          background: rgba(248, 113, 113, 0.05);
-                        }
-
-                        .th-box.is-invalid:focus-within {
-                          border-color: rgba(248, 113, 113, 0.9);
-                          background: rgba(248, 113, 113, 0.07);
-                        }
-
-                        .th-error {
-                          margin: 0;
-                          display: flex;
-                          align-items: center;
-                          gap: 6px;
-                          font-size: 0.78rem;
-                          line-height: 1.4;
-                          color: #fca5a5;
-                        }
-                        .th-box:focus-within {
-                          border-color: rgba(255, 255, 255, 0.36);
-                          background: rgba(255, 255, 255, 0.055);
-                        }
-                        .th-prefix {
-                          color: rgba(255, 255, 255, 0.45);
-                          font-size: 0.95rem;
-                          user-select: none;
-                        }
-                        .th-input {
-                          width: 100%;
-                          background: transparent;
-                          border: none;
-                          outline: none;
-                          color: #fff;
-                          font-size: 0.95rem;
-                        }
-                        .th-input::placeholder {
-                          color: rgba(255, 255, 255, 0.38);
-                        }
-                        .th-input::-webkit-outer-spin-button,
-                        .th-input::-webkit-inner-spin-button {
-                          -webkit-appearance: none;
-                          margin: 0;
-                        }
-                        .th-input[type='number'] {
-                          -moz-appearance: textfield;
-                        }
-                        .th-hint {
-                          margin: 0;
-                          font-size: 0.78rem;
-                          color: rgba(255, 255, 255, 0.52);
-                        }
-                      `}</style>
-
-                      <div className="th-wrap">
-                        <div className="th-top">
-                          <label htmlFor="threshold-input" className="th-label">
-                            Threshold
-                          </label>
-                          <button
-                            type="button"
-                            className="th-quick"
-                            onClick={() => setThresholdInput(usingRecommended ? '' : recommendedText)}
-                            disabled={loading}
-                          >
-                            {usingRecommended ? 'Kosongkan' : `Pakai ${recommendedText}`}
-                          </button>
-                        </div>
-                        <div className={`th-box ${thresholdState.isInvalid ? 'is-invalid' : ''}`}>
-                          <span className="th-prefix" aria-hidden="true">τ</span>
+                      <details
+                        ref={advancedRef}
+                        className="advanced"
+                        open={advancedOpen || thresholdState.isInvalid}
+                        onToggle={(e) => {
+                          const opened = e.currentTarget.open
+                          setAdvancedOpen(opened)
+                          if (opened) document.getElementById('threshold-input')?.focus()
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Escape' || !advancedOpen) return
+                          e.preventDefault()
+                          setAdvancedOpen(false)
+                          advancedRef.current?.querySelector('summary')?.focus()
+                        }}
+                      >
+                        <summary>
+                          Pengaturan lanjutan
+                          <span className="advanced-summary">
+                            Batas jarak: {thresholdState.value != null ? fmt(thresholdState.value, 1) : 'tidak aktif'}
+                          </span>
+                        </summary>
+                        <div className="advanced-body">
+                          <div className="advanced-top">
+                            <label htmlFor="threshold-input" className="field-label">
+                              Batas jarak
+                            </label>
+                            <button
+                              type="button"
+                              className="btn btn-quiet advanced-quick"
+                              onClick={() => setThresholdInput(usingRecommended ? '' : recommendedText)}
+                              disabled={loading}
+                            >
+                              {usingRecommended ? 'Nonaktifkan' : `Pakai saran (${recommendedText})`}
+                            </button>
+                          </div>
                           <input
                             id="threshold-input"
                             type="text"
                             inputMode="decimal"
-                            className="th-input"
+                            className={`input ${thresholdState.isInvalid ? 'invalid' : ''}`}
                             aria-invalid={thresholdState.isInvalid}
-                            placeholder={`Misal: ${recommendedText} (kosongkan untuk menonaktifkan)`}
+                            aria-describedby="threshold-hint"
+                            placeholder={`Misalnya ${recommendedText}`}
                             value={thresholdInput}
                             onChange={(e) => setThresholdInput(e.target.value)}
                             disabled={loading}
                           />
+                          <p
+                            id="threshold-hint"
+                            className={`field-hint ${thresholdState.isInvalid ? 'bad' : ''}`}
+                            role={thresholdState.isInvalid ? 'alert' : undefined}
+                          >
+                            {thresholdState.isNotNumber
+                              ? 'Batas jarak harus berupa angka, misalnya 9 atau 9,5.'
+                              : thresholdState.isNegative
+                                ? 'Batas jarak tidak boleh kurang dari 0.'
+                                : 'Jika jaraknya melebihi batas ini, wajah dianggap belum dikenal. Kosongkan agar selalu ditampilkan wajah yang paling mirip.'}
+                          </p>
                         </div>
-                        {thresholdState.isInvalid ? (
-                          <p className="th-error" role="alert"><span aria-hidden="true">!</span><span>{thresholdState.isNotNumber ? 'Threshold harus berupa angka yang valid.' : 'Threshold tidak boleh kurang dari 0.'}</span></p>) : (
-                          <p className="th-hint">Jarak lebih besar dari threshold dianggap belum dikenal.</p>
-                          )}
-                      </div>
+                      </details>
                       <div className="preview-actions">
                         {!result && (
                           <button
@@ -445,7 +389,7 @@ export default function Recognize() {
                             <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>
                           </p>
                           <p className="result-note">
-                            Threshold <strong>{result.threshold != null ? fmt(result.threshold, 2) : 'tidak aktif'}</strong>
+                            Batas jarak <strong>{result.threshold != null ? fmt(result.threshold, 2) : 'tidak aktif'}</strong>
                           </p>
                           <p className="result-time">
                             Pencarian selesai dalam {Math.max(1, Math.round(result.elapsed_ms))} ms.

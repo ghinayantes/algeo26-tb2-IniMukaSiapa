@@ -2180,6 +2180,96 @@ kbd {
   justify-content: center;
 }
 
+.advanced {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line-soft);
+}
+.advanced summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-s);
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.advanced summary::-webkit-details-marker {
+  display: none;
+}
+.advanced summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s var(--ease);
+  flex: none;
+}
+.advanced[open] summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+.advanced summary:hover {
+  color: var(--ink);
+}
+.advanced-summary {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+/* mengambang ke atas menutupi foto, supaya tinggi kartu (dan panel hasil) tidak ikut berubah */
+.advanced-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  padding: 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+}
+.advanced-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.advanced-top .field-label {
+  margin: 0;
+}
+.advanced-quick {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.advanced .input {
+  height: 44px;
+  font-size: 16px;
+}
+.advanced .input::placeholder {
+  color: var(--ink-3);
+}
+.advanced .field-hint {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .advanced summary::after {
+    transition: none;
+  }
+}
+
 .studio-empty {
   flex: 1;
   display: flex;
