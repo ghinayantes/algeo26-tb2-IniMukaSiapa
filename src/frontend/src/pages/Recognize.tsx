@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage, recognize, validateImageFile } from '../api/client'
+import { errorMessage, recognize, RECOMMENDED_THRESHOLD, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
 import FaceCropper from '../components/FaceCropper'
 import FloatingFaces from '../components/FloatingFaces'
@@ -166,6 +166,8 @@ export default function Recognize() {
       isInvalid: isNotNumber || isNegative,
     }
   })()
+  const recommendedText = RECOMMENDED_THRESHOLD.toFixed(1)
+  const usingRecommended = thresholdState.value === RECOMMENDED_THRESHOLD
 
   const seenRef = useRef<HTMLElement>(null)
   const outputRef = useRef<HTMLDivElement>(null)
@@ -350,10 +352,10 @@ export default function Recognize() {
                           <button
                             type="button"
                             className="th-quick"
-                            onClick={() => setThresholdInput(thresholdInput === '9.0' ? '' : '9.0')}
+                            onClick={() => setThresholdInput(usingRecommended ? '' : recommendedText)}
                             disabled={loading}
                           >
-                            {thresholdInput === '9.0' ? 'Kosongkan' : 'Pakai 9.0'}
+                            {usingRecommended ? 'Kosongkan' : `Pakai ${recommendedText}`}
                           </button>
                         </div>
                         <div className={`th-box ${thresholdState.isInvalid ? 'is-invalid' : ''}`}>
@@ -364,7 +366,7 @@ export default function Recognize() {
                             inputMode="decimal"
                             className="th-input"
                             aria-invalid={thresholdState.isInvalid}
-                            placeholder="Misal: 9.0 (default = kosong)"
+                            placeholder={`Misal: ${recommendedText} (kosongkan untuk menonaktifkan)`}
                             value={thresholdInput}
                             onChange={(e) => setThresholdInput(e.target.value)}
                             disabled={loading}
@@ -403,7 +405,24 @@ export default function Recognize() {
                         {result.matched_image ? (
                           <img className="face" src={result.matched_image} alt={`Foto ${result.label ?? ''} di dataset`} />
                         ) : (
-                          <div className="face" />
+                          <div className="face face-none">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                              <path
+                                d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M10 9.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                              />
+                              <circle cx="12" cy="16" r="0.9" fill="currentColor" />
+                            </svg>
+                            <span>Tidak ada yang cocok</span>
+                          </div>
                         )}
                         <div>
                           {result.status === 'recognized' ? (
@@ -424,7 +443,9 @@ export default function Recognize() {
                           <p className="result-note">
                             Jarak <strong>{fmt(result.distance, 2)}</strong>
                             <span className="result-hint">. Makin kecil jaraknya, makin mirip wajahnya.</span>
-                            Threshold: <strong>{result.threshold != null ? fmt(result.threshold, 2): 'Tidak aktif'}</strong>
+                          </p>
+                          <p className="result-note">
+                            Threshold <strong>{result.threshold != null ? fmt(result.threshold, 2) : 'tidak aktif'}</strong>
                           </p>
                           <p className="result-time">
                             Pencarian selesai dalam {Math.max(1, Math.round(result.elapsed_ms))} ms.
