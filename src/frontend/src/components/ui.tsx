@@ -38,8 +38,17 @@ export function CloseIcon({ size = 14 }: { size?: number }) {
 }
 
 export function Nav() {
+  const [floating, setFloating] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setFloating(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
-    <header className="nav">
+    <header className={floating ? 'nav is-floating' : 'nav'}>
       <nav className="container nav-inner" aria-label="Navigasi utama">
         <NavLink to="/" className="brand" end>
           <FaceMark className="brand-mark" />
