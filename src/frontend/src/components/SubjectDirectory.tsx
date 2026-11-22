@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { errorMessage, isAddedImage, removeSubject } from '../api/client'
 import type { Subject } from '../api/types'
@@ -15,17 +16,29 @@ type Props = {
   removable?: boolean
 }
 
+type Source = 'all' | 'base' | 'added'
+
+const SOURCE_LABEL: Record<Source, string> = { all: 'Semua', base: 'Dataset awal', added: 'Ditambahkan' }
+
+const hasAdded = (s: Subject) => s.images.some(isAddedImage)
+const isNewSubject = (s: Subject) => s.images.length > 0 && s.images.every(isAddedImage)
+
 export default function SubjectDirectory({ subjects, error, onRetry, limit, removable = false }: Props) {
   const [query, setQuery] = useState('')
+  const [source, setSource] = useState<Source>('all')
   const [params, setParams] = useSearchParams()
   const openId = params.get('subjek')
   const preview = limit !== undefined
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const list = (subjects ?? []).filter((s) => s.id.toLowerCase().includes(q))
+    const list = (subjects ?? []).filter(
+      (s) =>
+        s.id.toLowerCase().includes(q) &&
+        (source === 'all' || (source === 'added') === hasAdded(s)),
+    )
     return preview ? list.slice(0, limit) : list
-  }, [subjects, query, preview, limit])
+  }, [subjects, query, source, preview, limit])
   const hidden = preview && subjects ? subjects.length - filtered.length : 0
 
   const open = subjects?.find((s) => s.id === openId) ?? null
@@ -133,7 +146,26 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        {subjects && query && <span className="muted" style={{ fontSize: 14 }}>{filtered.length} hasil</span>}
+        {subjects && (
+          <div className="source-tabs" role="group" aria-label="Saring menurut asal foto">
+            {(Object.keys(SOURCE_LABEL) as Source[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={source === key}
+                className={source === key ? 'on' : undefined}
+                onClick={() => setSource(key)}
+              >
+                {SOURCE_LABEL[key]}
+              </button>
+            ))}
+          </div>
+        )}
+        {subjects && (
+          <p className="source-summary" aria-live="polite">
+            {filtered.length} dari {subjects.length} orang
+          </p>
+        )}
       </div>}
 
       {removed && (
@@ -165,42 +197,70 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
       )}
 
       {!subjects && !error && (
-        <div className="grid" aria-busy="true" aria-label="Memuat">
-          {Array.from({ length: 12 }, (_, i) => (
-            <div key={i} className="skeleton" style={{ aspectRatio: '4 / 5.9' }} />
+        <div className="subject-grid" aria-busy="true" aria-label="Memuat">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="subject-cell is-loading">
+              <div className="skeleton subject-photo" />
+              <div className="skeleton" style={{ height: 14, width: '60%', borderRadius: 4 }} />
+            </div>
           ))}
         </div>
       )}
 
       {subjects && filtered.length === 0 && (
         <div className="empty">
-          <h3>{subjects.length === 0 ? 'Dataset masih kosong' : 'Nama tidak ditemukan'}</h3>
-          <p>{subjects.length === 0 ? 'Tambahkan foto terlebih dahulu melalui halaman Tambah Data.' : `Tidak ada orang bernama “${query}”.`}</p>
+          {subjects.length === 0 ? (
+            <>
+              <h3>Dataset masih kosong</h3>
+              <p>Tambahkan foto terlebih dahulu melalui halaman <Link to="/tambah">Tambah Data</Link>.</p>
+            </>
+          ) : query.trim() ? (
+            <>
+              <h3>Nama tidak ditemukan</h3>
+              <p>
+                Tidak ada orang bernama “{query.trim()}”
+                {source === 'base' ? ' di dataset awal' : source === 'added' ? ' di antara foto yang Anda tambahkan' : ''}.
+              </p>
+            </>
+          ) : source === 'added' ? (
+            <>
+              <h3>Belum ada foto yang ditambahkan</h3>
+              <p>Orang yang Anda tambahkan melalui halaman <Link to="/tambah">Tambah Data</Link> akan muncul di sini.</p>
+            </>
+          ) : (
+            <>
+              <h3>Dataset awal kosong</h3>
+              <p>Semua orang di daftar ini berasal dari foto yang Anda tambahkan.</p>
+            </>
+          )}
         </div>
       )}
 
       {subjects && filtered.length > 0 && (
-        <div className="grid">
-          {filtered.map((s) => (
+        <div className="subject-grid">
+          {filtered.map((s, i) => (
             <button
               key={s.id}
               type="button"
-              className="subject-card"
+              className="subject-cell"
+              style={{ '--i': Math.min(i, 15) } as CSSProperties}
               data-subject={s.id}
               onClick={(e) => {
                 openerRef.current = e.currentTarget
                 setParams({ subjek: s.id }, { preventScrollReset: true })
               }}
             >
-              {s.images[0] ? (
-                <img className="face" src={s.images[0]} alt="" loading="lazy" />
-              ) : (
-                <div className="face" />
-              )}
-              <div className="subject-card-body">
-                <span className="subject-name">{s.id}</span>
+              <span className="subject-photo">
+                {s.images[0] && <img src={s.images[0]} alt="" loading="lazy" />}
+              </span>
+              <span className="subject-meta">
+                <span className="subject-name">
+                  {s.id}
+                  {isNewSubject(s) && <span className="subject-badge">baru</span>}
+                </span>
                 <span className="subject-count">{s.n_images} foto</span>
-              </div>
+              </span>
+              <span className="subject-go" aria-hidden="true">→</span>
             </button>
           ))}
         </div>
