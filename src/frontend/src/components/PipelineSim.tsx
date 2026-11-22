@@ -28,11 +28,11 @@ const gray = (v: number) => {
   const g = Math.round(Math.max(0, Math.min(1, v)) * 255)
   return `rgb(${g},${g},${g})`
 }
-// Biru muda untuk nilai positif, kuning untuk negatif, navy untuk nol.
+// Biru langit untuk nilai positif, kuning untuk negatif, navy untuk nol.
 function diverging(v: number, m: number) {
   const t = Math.max(-1, Math.min(1, v / m))
   const [r0, g0, b0] = [12, 35, 53]
-  const [r1, g1, b1] = t >= 0 ? [185, 228, 232] : [243, 193, 107]
+  const [r1, g1, b1] = t >= 0 ? [157, 205, 249] : [243, 193, 107]
   const a = Math.abs(t)
   return `rgb(${Math.round(r0 + (r1 - r0) * a)},${Math.round(g0 + (g1 - g0) * a)},${Math.round(b0 + (b1 - b0) * a)})`
 }
@@ -174,6 +174,11 @@ export default function PipelineSim({ onStage }: { onStage?: (stage: number) => 
 
   return (
     <div className="sim card" ref={box}>
+      <div className="window-bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="sim-head">
         <div className="sim-tabs" role="tablist" aria-label="Tahap simulasi">
           {['Persiapan', 'Peringkasan', 'Pencocokan'].map((t, i) => (
