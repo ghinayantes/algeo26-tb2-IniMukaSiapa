@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { errorMessage, getEigenfaces } from '../api/client'
 import type { EigenfacesResponse } from '../api/types'
 import { Banner, Reveal } from '../components/ui'
@@ -96,20 +97,22 @@ export default function Eigenfaces() {
           <div className="eigen-grid" style={{ marginTop: 48 }}>
             {data
               ? data.eigenfaces.map((e, i) => (
-                  <Reveal key={e.index} delay={Math.min(i, 8) * 40}>
-                    <figure className="eigen-card">
-                      <img className="face" src={e.image} alt={`Eigenface ke-${e.index}`} loading="lazy" />
-                      <figcaption>
-                        <span className="eigen-index">#{e.index}</span>
-                        <span className="eigen-meta" title={`σ = ${num(e.sigma)}`}>
-                          {pct((e.sigma * e.sigma) / data.singular_values.reduce((a, s) => a + s * s, 0))} pengaruh
-                        </span>
-                      </figcaption>
-                    </figure>
-                  </Reveal>
+                  <figure key={e.index} className="eigen-card" style={{ '--i': Math.min(i, 15) } as CSSProperties}>
+                    <img className="face" src={e.image} alt={`Eigenface ke-${e.index}`} loading="lazy" />
+                    <figcaption>
+                      <span className="eigen-index">#{e.index}</span>
+                      <span className="eigen-meta" title={`σ = ${num(e.sigma)}`}>
+                        {pct((e.sigma * e.sigma) / data.singular_values.reduce((a, s) => a + s * s, 0))} pengaruh
+                      </span>
+                    </figcaption>
+                  </figure>
                 ))
               : !error &&
-                Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '4 / 5.6' }} />)}
+                Array.from({ length: 8 }, (_, i) => (
+                  <div key={i} className="eigen-card is-loading">
+                    <div className="skeleton face" />
+                  </div>
+                ))}
           </div>
         </div>
       </section>

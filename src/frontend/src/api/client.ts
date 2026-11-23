@@ -6,6 +6,7 @@ import type {
   RecognizeResult,
   RemoveSubjectResult,
   Subject,
+  SubjectFace,
 } from './types'
 import { ApiError } from './errors'
 import * as mock from './mock'
@@ -59,6 +60,11 @@ export function getSubjects(): Promise<Subject[]> {
 export function getEigenfaces(): Promise<EigenfacesResponse> {
   if (USE_MOCK) return mock.getEigenfaces()
   return request<EigenfacesResponse>('/api/eigenfaces')
+}
+
+export function getSubjectFace(subject: string): Promise<SubjectFace> {
+  if (USE_MOCK) return mock.getSubjectFace(subject)
+  return request<SubjectFace>(`/api/subjects/${encodeURIComponent(subject)}/face`)
 }
 
 export function recognize(file: File, threshold?: number | null): Promise<RecognizeResult> {

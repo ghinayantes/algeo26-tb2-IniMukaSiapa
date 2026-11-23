@@ -60,3 +60,20 @@ def eigenfaces_payload(model, n: int = N_EIGENFACES) -> dict:
     }
     _eigen_cache = (model, payload)
     return payload
+
+
+# wajah tiap subjek menurut model: mu + U_k w_bar, w_bar = rata-rata bobot semua citranya
+_subject_cache: tuple[object, dict[str, str]] | None = None
+
+
+def subject_faces(model) -> dict[str, str]:
+    global _subject_cache
+    if _subject_cache is not None and _subject_cache[0] is model:
+        return _subject_cache[1]
+    labels = np.asarray(model.labels)
+    faces = {}
+    for s in dict.fromkeys(model.labels):
+        w_bar = model.Z[:, labels == s].mean(axis=1)
+        faces[s] = intensity_to_url(model.mu + model.U_k @ w_bar)
+    _subject_cache = (model, faces)
+    return faces

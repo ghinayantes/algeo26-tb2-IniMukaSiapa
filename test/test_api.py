@@ -654,6 +654,31 @@ def test_eigenfaces_saat_model_belum_siap(data_uji, tahan_build):
         assert c.get("/api/eigenfaces").status_code == 200
 
 
+def test_wajah_subjek_bentuk(klien):
+    butuh("GET", "/api/subjects/{subject}/face")
+    nama = klien.get("/api/subjects").json()[0]["id"]
+    res = klien.get(f"/api/subjects/{nama}/face")
+    assert res.status_code == 200, res.text
+    out = res.json()
+    assert out["subject"] == nama and out["k"] == K_UJI and out["model_version"] == 1
+    dari_data_url(out["image"])
+
+
+def test_wajah_subjek_tidak_ada(klien):
+    butuh("GET", "/api/subjects/{subject}/face")
+    cek_error(klien.get("/api/subjects/tidak_ada/face"), 404, "SUBJECT_NOT_FOUND")
+
+
+def test_wajah_subjek_saat_model_belum_siap(data_uji, tahan_build):
+    butuh("GET", "/api/subjects/{subject}/face")
+    pasang, gate = tahan_build
+    pasang()
+    with TestClient(app, raise_server_exceptions=False) as c:
+        cek_error(c.get("/api/subjects/s01/face"), 503, "MODEL_NOT_READY")
+        gate.set()
+        assert tunggu_selesai(c)["state"] == "ready"
+
+
 # DELETE /api/subjects/{subject}
 
 def hapus(c, nama):

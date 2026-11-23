@@ -11,8 +11,8 @@ from fastapi.exceptions import RequestValidationError
 from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR, DEFAULT_THRESHOLD
 from .dataset import read_upload, InvalidImageError, InvalidSubjectError, SubjectExistsError, SubjectNotFoundError, list_subjects
 from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize, decide
-from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, RemoveSubjectOut, SubjectOut
-from .visual import eigenfaces_payload, query_images
+from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, RemoveSubjectOut, SubjectFaceOut, SubjectOut
+from .visual import eigenfaces_payload, query_images, subject_faces
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_FILES_PER_REQUEST = 20
@@ -154,6 +154,22 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...), thr
 async def eigenfaces(request: Request):
     model = request.app.state.store.require_model()
     return eigenfaces_payload(model)
+
+@app.get(
+        "/api/subjects/{subject}/face",
+        response_model=SubjectFaceOut,
+        responses={
+            404: {"model": ErrorOut, "description": "Subjek belum ada di model"},
+            503: {"model": ErrorOut, "description": "Model belum siap"},
+        },
+    )
+async def subject_face(request: Request, subject: str):
+    """Wajah subjek dalam ruang eigenface: mu + U_k dikali rata-rata bobot semua citranya."""
+    model = request.app.state.store.require_model()
+    face = subject_faces(model).get(subject)
+    if face is None:
+        raise SubjectNotFoundError(f"Subjek dengan ID {subject} tidak ditemukan di model.")
+    return SubjectFaceOut(subject=subject, model_version=model.version, k=model.k, image=face)
 
 @app.post("/api/dataset/images", response_model=AddImagesOut, status_code=202)
 async def add_dataset_images(
