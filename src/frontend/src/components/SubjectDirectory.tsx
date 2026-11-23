@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { errorMessage, isAddedImage, removeSubject } from '../api/client'
 import type { Subject } from '../api/types'
 import { useModelStatus } from '../hooks/useModelStatus'
+import SubjectFaceTip from './SubjectFaceTip'
 import { Banner, CloseIcon } from './ui'
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -82,6 +83,22 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
     } finally {
       setRemoving(false)
     }
+  }
+
+  // tooltip wajah versi sistem, mengikuti kursor; posisinya diatur langsung lewat ref agar tidak memicu render
+  const tipRef = useRef<HTMLDivElement>(null)
+  const [hovered, setHovered] = useState<Subject | null>(null)
+  const moveTip = (e: ReactPointerEvent) => {
+    const tip = tipRef.current
+    if (!tip) return
+    const gap = 18
+    const w = tip.offsetWidth
+    const h = tip.offsetHeight
+    let x = e.clientX + gap
+    let y = e.clientY + gap
+    if (x + w > window.innerWidth - 8) x = e.clientX - gap - w
+    if (y + h > window.innerHeight - 8) y = e.clientY - gap - h
+    tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`
   }
 
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -245,7 +262,15 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
               className="subject-cell"
               style={{ '--i': Math.min(i, 15) } as CSSProperties}
               data-subject={s.id}
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return
+                setHovered(s)
+                moveTip(e)
+              }}
+              onPointerMove={(e) => e.pointerType === 'mouse' && moveTip(e)}
+              onPointerLeave={() => setHovered(null)}
               onClick={(e) => {
+                setHovered(null)
                 openerRef.current = e.currentTarget
                 setParams({ subjek: s.id }, { preventScrollReset: true })
               }}
@@ -265,6 +290,13 @@ export default function SubjectDirectory({ subjects, error, onRetry, limit, remo
           ))}
         </div>
       )}
+
+      <SubjectFaceTip
+        tipRef={tipRef}
+        subject={open ? null : (hovered?.id ?? null)}
+        nImages={hovered?.n_images ?? 0}
+        version={status?.version}
+      />
 
       {hidden > 0 && (
         <p style={{ marginTop: 28, textAlign: 'center' }}>

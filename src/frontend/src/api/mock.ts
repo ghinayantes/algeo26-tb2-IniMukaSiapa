@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult, RemoveSubjectResult, Subject } from './types'
+import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult, RemoveSubjectResult, Subject, SubjectFace } from './types'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -185,4 +185,11 @@ export async function getEigenfaces(): Promise<EigenfacesResponse> {
     })),
     singular_values,
   }
+}
+
+export async function getSubjectFace(subject: string): Promise<SubjectFace> {
+  await sleep(250)
+  const idx = subjects.findIndex((s) => s.id === subject)
+  if (idx < 0) throw new ApiError('SUBJECT_NOT_FOUND', `Subjek dengan ID ${subject} tidak ditemukan di model.`, 404)
+  return { subject, model_version: status.version, k: status.k, image: grayFaceSvg(idx + 1, true) }
 }
