@@ -350,8 +350,13 @@ a:hover {
   text-decoration: none !important;
 }
 .brand-mark {
-  width: 22px;
-  height: 22px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -6px -2px -6px -4px;
+  background-color: currentColor;
+  -webkit-mask: url('/icons.svg') center / contain no-repeat;
+  mask: url('/icons.svg') center / contain no-repeat;
 }
 .nav-logo {
   box-sizing: content-box;

@@ -4,22 +4,6 @@ import { NavLink } from 'react-router-dom'
 import { useModelStatus } from '../hooks/useModelStatus'
 import { useObjectUrl } from '../hooks/useObjectUrl'
 
-export function FaceMark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <circle cx="9.5" cy="10.5" r="1" fill="currentColor" />
-      <circle cx="14.5" cy="10.5" r="1" fill="currentColor" />
-      <path d="M9.5 15c1.4 1.1 3.6 1.1 5 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 export function UploadIcon() {
   return (
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -52,7 +36,7 @@ export function Nav() {
       <nav className="container nav-inner" aria-label="Navigasi utama">
         <img className="nav-logo" src="/itb-stei.png" alt="Institut Teknologi Bandung dan STEI ITB" />
         <NavLink to="/" className="brand" end>
-          <FaceMark className="brand-mark" />
+          <span className="brand-mark" aria-hidden="true" />
           <span className="brand-text">IniMukaSiapa</span>
         </NavLink>
         <ul className="nav-links">
