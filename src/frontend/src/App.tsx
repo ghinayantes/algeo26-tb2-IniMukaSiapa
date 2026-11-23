@@ -6,6 +6,7 @@ import AddData from './pages/AddData'
 import Eigenfaces from './pages/Eigenfaces'
 import Gallery from './pages/Gallery'
 import Recognize from './pages/Recognize'
+import Splash from './components/Splash'
 
 const Theory = lazy(() => import('./pages/Theory'))
 
@@ -78,6 +79,7 @@ export default function App() {
       <ModelStatusProvider>
         <ScrollToTop />
         <Backdrop />
+        <Splash />
         <Nav />
         <OfflineNotice />
         <main>
