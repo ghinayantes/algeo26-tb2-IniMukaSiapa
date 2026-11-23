@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useModelStatus } from '../hooks/useModelStatus'
 import { useObjectUrl } from '../hooks/useObjectUrl'
+import { isTouchDevice } from '../lib/device'
 
 export function UploadIcon() {
   return (
@@ -236,7 +237,7 @@ export function Dropzone({
       <p className="dropzone-title">{title}</p>
       <p className="dropzone-hint">{hint}</p>
       <span className="btn btn-quiet" aria-hidden="true">
-        Pilih dari komputer
+        {isTouchDevice ? 'Pilih foto' : 'Pilih dari komputer'}
       </span>
       <input
         ref={input}

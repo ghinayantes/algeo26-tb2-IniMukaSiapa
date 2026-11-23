@@ -11,6 +11,7 @@ import SubjectDirectory from '../components/SubjectDirectory'
 import WebcamCapture from '../components/WebcamCapture'
 import { Banner, Dropzone, Reveal } from '../components/ui'
 import { useObjectUrl } from '../hooks/useObjectUrl'
+import { isTouchDevice } from '../lib/device'
 import { smoothScrollTo } from '../hooks/smoothScroll'
 import { useModelStatus } from '../hooks/useModelStatus'
 import { useSubjects } from '../hooks/useSubjects'
@@ -315,8 +316,8 @@ export default function Recognize() {
                       ) : !file ? (
                         <>
                           <Dropzone
-                            title="Letakkan foto wajah di sini"
-                            hint="Format PNG atau JPEG, maksimal 5 MB. Anda juga dapat menempelkan gambar dengan Ctrl+V. Foto Anda tidak disimpan."
+                            title={isTouchDevice ? 'Ketuk untuk memilih foto wajah' : 'Letakkan foto wajah di sini'}
+                            hint={`Format PNG atau JPEG, maksimal 5 MB.${isTouchDevice ? '' : ' Anda juga dapat menempelkan gambar dengan Ctrl+V.'} Foto Anda tidak disimpan.`}
                             onFiles={pick}
                           />
                           {cameraSupported() && (

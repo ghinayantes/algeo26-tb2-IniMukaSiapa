@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isTouchDevice } from '../lib/device'
 
-// sama dengan rasio citra training 64×80
 const ASPECT = 4 / 5
 
 function cameraError(e: unknown): string {
@@ -21,12 +21,14 @@ export default function WebcamCapture({
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [facing, setFacing] = useState<'user' | 'environment'>('user')
+  const [canSwitch, setCanSwitch] = useState(false)
 
   useEffect(() => {
     let stream: MediaStream | null = null
     let cancelled = false
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+      .getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
       .then((s) => {
         if (cancelled) {
           s.getTracks().forEach((t) => t.stop())
@@ -34,13 +36,17 @@ export default function WebcamCapture({
         }
         stream = s
         if (video.current) video.current.srcObject = s
+        // daftar kamera baru lengkap setelah izin diberikan
+        return navigator.mediaDevices.enumerateDevices().then((list) => {
+          if (!cancelled) setCanSwitch(list.filter((d) => d.kind === 'videoinput').length > 1)
+        })
       })
       .catch((e) => !cancelled && setError(cameraError(e)))
     return () => {
       cancelled = true
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [facing])
 
   const snap = useCallback(() => {
     const v = video.current
@@ -84,7 +90,7 @@ export default function WebcamCapture({
           <>
             <video
               ref={video}
-              className="camera-video"
+              className={`camera-video ${facing === 'user' ? 'mirrored' : ''}`}
               autoPlay
               playsInline
               muted
@@ -97,13 +103,30 @@ export default function WebcamCapture({
         )}
       </div>
       <p className="muted camera-hint">
-        Posisikan wajah di dalam oval dan hadapkan ke kamera dengan pencahayaan yang cukup. Tekan <kbd>Spasi</kbd>{' '}
-        untuk mengambil foto.
+        Posisikan wajah di dalam oval dan hadapkan ke kamera dengan pencahayaan yang cukup.
+        {!isTouchDevice && (
+          <>
+            {' '}
+            Tekan <kbd>Spasi</kbd> untuk mengambil foto.
+          </>
+        )}
       </p>
       <div className="preview-actions camera-actions">
         <button type="button" className="btn btn-primary btn-lg" onClick={snap} disabled={!ready || !!error}>
-          Ambil foto <kbd className="kbd-on-accent">Spasi</kbd>
+          Ambil foto {!isTouchDevice && <kbd className="kbd-on-accent">Spasi</kbd>}
         </button>
+        {canSwitch && !error && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-lg"
+            onClick={() => {
+              setReady(false)
+              setFacing((f) => (f === 'user' ? 'environment' : 'user'))
+            }}
+          >
+            {facing === 'user' ? 'Gunakan kamera belakang' : 'Gunakan kamera depan'}
+          </button>
+        )}
         <button type="button" className="btn btn-quiet btn-lg" onClick={onClose}>
           Batal
         </button>

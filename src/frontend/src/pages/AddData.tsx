@@ -5,6 +5,7 @@ import type { Subject } from '../api/types'
 import FaceCropper from '../components/FaceCropper'
 import { Banner, Dropzone, FileThumb, Reveal } from '../components/ui'
 import { useModelStatus } from '../hooks/useModelStatus'
+import { isTouchDevice } from '../lib/device'
 
 type Mode = 'existing' | 'new'
 
@@ -216,7 +217,7 @@ export default function AddData() {
                   <Dropzone
                     multiple
                     compact
-                    title="Letakkan foto wajah di sini"
+                    title={isTouchDevice ? 'Ketuk untuk memilih foto wajah' : 'Letakkan foto wajah di sini'}
                     hint={`Format PNG atau JPEG, maksimal 5 MB per foto dan ${MAX_FILES} foto per pengiriman.`}
                     onFiles={addFiles}
                   />
