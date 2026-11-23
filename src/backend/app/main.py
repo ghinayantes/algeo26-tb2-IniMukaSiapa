@@ -1,5 +1,6 @@
 import logging
 import time
+import math
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, Form, UploadFile, Request
@@ -7,11 +8,11 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 
-from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR
+from .config import ADDED_DIR, DEFAULT_K, TRAIN_DIR, DEFAULT_THRESHOLD
 from .dataset import read_upload, InvalidImageError, InvalidSubjectError, SubjectExistsError, SubjectNotFoundError, list_subjects
-from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize
-from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, RemoveSubjectOut, SubjectOut
-from .visual import eigenfaces_payload, query_images
+from .model import ModelNotReadyError, ModelStore, UpdateInProgressError, recognize, decide
+from .schemas import AddImagesOut, EigenfacesOut, ErrorBody, ErrorOut, ModelStatus, RecognizeOut, RemoveSubjectOut, SubjectFaceOut, SubjectOut
+from .visual import eigenfaces_payload, query_images, subject_faces
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_FILES_PER_REQUEST = 20
@@ -124,7 +125,11 @@ async def subjects(request: Request):
             503: {"model": ErrorOut, "description": "Layanan tidak tersedia"},
         },
     )
-async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
+async def recognize_endpoint(request: Request, file: UploadFile = File(...), threshold: float | None = None):
+    if threshold is None:
+        threshold = DEFAULT_THRESHOLD
+    if threshold is not None and (not math.isfinite(threshold) or threshold < 0):
+        raise InvalidRequestError("Threshold harus bilangan tidak negatif.")
     data = await file.read(MAX_FILE_BYTES + 1)  # +1 byte untuk mendeteksi berkas yang melebihi batas
     if len(data) > MAX_FILE_BYTES:
         raise FileTooLargeError(f"Berkas {file.filename} lebih dari 5 MB.")
@@ -136,7 +141,9 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
     ms = (time.perf_counter() - time_start) * 1000.
     # dibuat setelah pengukuran agar elapsed_ms murni waktu pengenalan
     processed, reconstructed = query_images(model, x)
-    return RecognizeOut(status= "recognized", label=label, matched_image="/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=None, elapsed_ms=ms, distance=dist, processed_image=processed, reconstructed_image=reconstructed)
+    status = decide(dist, threshold)
+    unknown = status == "unknown"
+    return RecognizeOut(status= status, label=None if unknown else label, matched_image=None if unknown else "/api/images/" + model.paths[idx], k=model.k, model_version=model.version, threshold=threshold, elapsed_ms=ms, distance=dist, processed_image=processed, reconstructed_image=reconstructed)
 
 
 @app.get(
@@ -147,6 +154,22 @@ async def recognize_endpoint(request: Request, file: UploadFile = File(...)):
 async def eigenfaces(request: Request):
     model = request.app.state.store.require_model()
     return eigenfaces_payload(model)
+
+@app.get(
+        "/api/subjects/{subject}/face",
+        response_model=SubjectFaceOut,
+        responses={
+            404: {"model": ErrorOut, "description": "Subjek belum ada di model"},
+            503: {"model": ErrorOut, "description": "Model belum siap"},
+        },
+    )
+async def subject_face(request: Request, subject: str):
+    """Wajah subjek dalam ruang eigenface: mu + U_k dikali rata-rata bobot semua citranya."""
+    model = request.app.state.store.require_model()
+    face = subject_faces(model).get(subject)
+    if face is None:
+        raise SubjectNotFoundError(f"Subjek dengan ID {subject} tidak ditemukan di model.")
+    return SubjectFaceOut(subject=subject, model_version=model.version, k=model.k, image=face)
 
 @app.post("/api/dataset/images", response_model=AddImagesOut, status_code=202)
 async def add_dataset_images(

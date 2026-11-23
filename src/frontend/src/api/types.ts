@@ -18,6 +18,14 @@ export interface Subject {
   images: string[]
 }
 
+export interface SubjectFace {
+  subject: string
+  model_version: number
+  k: number
+  /** data URL PNG 64×80, rata-rata bobot citra subjek yang disusun ulang dari eigenface */
+  image: string
+}
+
 export interface RecognizeResult {
   status: 'recognized' | 'unknown'
   label: string | null
@@ -55,6 +63,7 @@ export type ErrorCode =
   | 'UPDATE_IN_PROGRESS'
   | 'INTERNAL_ERROR'
   | 'NETWORK_ERROR'
+  | 'INVALID_REQUEST'
 
 export interface ErrorBody {
   error: { code: ErrorCode; message: string }

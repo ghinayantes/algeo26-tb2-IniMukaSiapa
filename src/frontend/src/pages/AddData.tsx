@@ -5,6 +5,7 @@ import type { Subject } from '../api/types'
 import FaceCropper from '../components/FaceCropper'
 import { Banner, Dropzone, FileThumb, Reveal } from '../components/ui'
 import { useModelStatus } from '../hooks/useModelStatus'
+import { isTouchDevice } from '../lib/device'
 
 type Mode = 'existing' | 'new'
 
@@ -16,7 +17,22 @@ interface Queued {
 interface Job {
   fromVersion: number
   subject: string
-  added: number
+  count: number
+  added: number | null
+}
+
+const PHASE_STEP: Record<string, number> = { 'memuat citra': 2, 'menghitung SVD': 3, memproyeksikan: 4 }
+const STEP_MS = 450
+
+function stepLabels(job: Job): string[] {
+  return [
+    `Mengirim ${job.count} foto untuk ${job.subject}`,
+    'Memeriksa nama dan berkas foto',
+    'Mengubah foto menjadi grayscale berukuran seragam',
+    'Menghitung wajah rata-rata dan eigenface baru',
+    'Memproyeksikan seluruh foto ke ruang eigenface',
+    `Selesai. ${job.added ?? job.count} foto ditambahkan ke ${job.subject}.`,
+  ]
 }
 
 export default function AddData() {
@@ -34,6 +50,7 @@ export default function AddData() {
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [job, setJob] = useState<Job | null>(null)
+  const [shown, setShown] = useState(0)
 
   const version = status?.version
   useEffect(() => {
@@ -81,23 +98,43 @@ export default function AddData() {
     if (!canSubmit || !status) return
     setSending(true)
     setError(null)
+    setShown(0)
+    setJob({ fromVersion: status.version, subject, count: files.length, added: null })
     try {
       const res = await addImages(mode, subject, files)
-      setJob({ fromVersion: status.version, subject: res.subject, added: res.added })
+      setJob((j) => j && { ...j, subject: res.subject, added: res.added })
       setFiles([])
       setNewName('')
       setRejected([])
       void refresh()
     } catch (e) {
       if (e instanceof ApiError && e.code === 'UPDATE_IN_PROGRESS') void refresh()
+      setJob(null)
       setError(errorMessage(e))
     } finally {
       setSending(false)
     }
   }
 
-  const done = job && status && status.state === 'ready' && status.version > job.fromVersion
-  const failed = job && status?.state === 'error'
+  const done = !!job && job.added !== null && status?.state === 'ready' && status.version > job.fromVersion
+  const failed = !!job && job.added !== null && status?.state === 'error'
+
+  // Tahap terjauh yang benar-benar sudah dicapai; tampilan menyusul satu per satu agar setiap tahap terbaca.
+  const steps = job ? stepLabels(job) : []
+  const reached = !job
+    ? 0
+    : job.added === null
+      ? 0
+      : done
+        ? steps.length
+        : Math.max(2, PHASE_STEP[status?.phase ?? ''] ?? 2)
+  useEffect(() => {
+    // saat gagal, tahap yang sedang berjalan ditandai gagal dan tampilan berhenti di situ
+    if (failed || shown >= reached) return
+    const t = window.setTimeout(() => setShown((n) => n + 1), STEP_MS)
+    return () => window.clearTimeout(t)
+  }, [shown, reached, failed])
+  const finished = done && shown >= steps.length
 
   return (
     <>
@@ -180,7 +217,7 @@ export default function AddData() {
                   <Dropzone
                     multiple
                     compact
-                    title="Letakkan foto wajah di sini"
+                    title={isTouchDevice ? 'Ketuk untuk memilih foto wajah' : 'Letakkan foto wajah di sini'}
                     hint={`Format PNG atau JPEG, maksimal 5 MB per foto dan ${MAX_FILES} foto per pengiriman.`}
                     onFiles={addFiles}
                   />
@@ -236,33 +273,56 @@ export default function AddData() {
 
               {job && (
                 <div className="progress" aria-live="polite">
-                  {done ? (
-                    <>
-                      <div className="progress-row">
-                        <span style={{ color: 'var(--ok)' }}>✓</span>
-                        {job.added} foto berhasil ditambahkan ke {job.subject}
-                      </div>
-                      <div className="progress-bar done"><span /></div>
-                      <p className="muted" style={{ margin: '12px 0 0', fontSize: 15 }}>
-                        Wajah {job.subject} kini dapat dikenali.{' '}
-                        <Link to={`/galeri?subjek=${encodeURIComponent(job.subject)}`}>Lihat di galeri</Link>
-                      </p>
-                    </>
+                  <div className="progress-row">
+                    {finished ? (
+                      <span style={{ color: 'var(--ok)' }}>✓</span>
+                    ) : failed ? (
+                      <span style={{ color: 'var(--bad)' }}>✕</span>
+                    ) : (
+                      <span className="spinner" style={{ color: 'var(--accent)' }} />
+                    )}
+                    {finished ? 'Foto berhasil ditambahkan' : failed ? 'Foto gagal diproses' : 'Memperbarui data wajah…'}
+                  </div>
+                  <div
+                    className={`progress-steps ${failed ? 'failed' : ''}`}
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={steps.length}
+                    aria-valuenow={Math.min(shown, steps.length)}
+                  >
+                    <span
+                      className={`progress-fill ${!finished && !failed ? 'running' : ''}`}
+                      style={{
+                        width: `${(Math.min(shown + (finished || failed ? 0 : 0.5), steps.length) / steps.length) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <ol className="progress-log">
+                    {steps.map((label, i) => {
+                      const state = i < shown ? 'done' : i === shown ? (failed ? 'bad' : 'now') : 'todo'
+                      if (state === 'todo' || (i === steps.length - 1 && state !== 'done')) return null
+                      return (
+                        <li key={i} className={state}>
+                          <span aria-hidden="true">{state === 'done' ? '✓' : state === 'bad' ? '✕' : '›'}</span>
+                          {label}
+                          {state === 'now' && '…'}
+                        </li>
+                      )
+                    })}
+                  </ol>
+                  {finished ? (
+                    <p className="muted" style={{ margin: '14px 0 0', fontSize: 15 }}>
+                      Wajah {job.subject} kini dapat dikenali.{' '}
+                      <Link to={`/galeri?subjek=${encodeURIComponent(job.subject)}`}>Lihat di galeri</Link>
+                    </p>
                   ) : failed ? (
-                    <Banner tone="error">
-                      <strong>Foto gagal diproses.</strong> Foto tidak disimpan, dan aplikasi tetap memakai data sebelumnya.
-                    </Banner>
+                    <p className="muted" style={{ margin: '14px 0 0', fontSize: 15 }}>
+                      Foto tidak disimpan, dan aplikasi tetap memakai data sebelumnya.
+                    </p>
                   ) : (
-                    <>
-                      <div className="progress-row">
-                        <span className="spinner" style={{ color: 'var(--accent)' }} />
-                        Sedang memproses foto baru…
-                      </div>
-                      <div className="progress-bar"><span /></div>
-                      <p className="muted" style={{ margin: '12px 0 0', fontSize: 15 }}>
-                        Proses ini biasanya hanya beberapa detik. Selama menunggu, fitur pencarian tetap dapat digunakan.
-                      </p>
-                    </>
+                    <p className="muted" style={{ margin: '14px 0 0', fontSize: 15 }}>
+                      Proses ini biasanya hanya beberapa detik. Selama menunggu, fitur pencarian tetap dapat digunakan.
+                    </p>
                   )}
                 </div>
               )}

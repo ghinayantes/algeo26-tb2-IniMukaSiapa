@@ -116,6 +116,23 @@ class EigenfacesOut(BaseModel):
     }
 
 
+class SubjectFaceOut(BaseModel):
+    subject: str
+    model_version: int
+    k: int
+    image: str  # data URL PNG, mu + U_k * rata-rata bobot citra subjek
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "subject": "s01",
+                "model_version": 1,
+                "k": 50,
+                "image": "data:image/png;base64,iVBORw0KGgo...",
+            }
+        }
+    }
+
+
 class AddImagesOut(BaseModel):
     state: ModelState
     added: int

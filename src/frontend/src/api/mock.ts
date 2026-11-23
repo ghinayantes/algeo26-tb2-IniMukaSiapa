@@ -1,5 +1,5 @@
 import { ApiError } from './errors'
-import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult, RemoveSubjectResult, Subject } from './types'
+import type { AddImagesResult, EigenfacesResponse, ModelStatus, RecognizeResult, RemoveSubjectResult, Subject, SubjectFace } from './types'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -71,21 +71,26 @@ async function mockConversions(file: File): Promise<[string, string] | [null, nu
   }
 }
 
-export async function recognize(file: File): Promise<RecognizeResult> {
+export async function recognize(file: File, threshold?: number | null): Promise<RecognizeResult> {
+  if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)){
+    throw new ApiError('INVALID_REQUEST', 'Threshold harus bilangan tidak negatif.', 400)
+  }
   const [processed_image, reconstructed_image] = await mockConversions(file)
   await sleep(700)
   if (status.state === 'empty') throw new ApiError('MODEL_NOT_READY', 'Model belum siap.', 503)
   const idx = file.size % subjects.length
   const s = subjects[idx]
+  const distance = 3 + (file.size % 1000) / 250
+  const isUnknown = threshold != null && distance > threshold
   return {
-    status: 'recognized',
-    label: s.id,
-    distance: 3 + (file.size % 1000) / 250,
-    matched_image: s.images[file.size % s.images.length],
+    status: isUnknown ? 'unknown' : 'recognized',
+    label: isUnknown ? null : s.id,
+    distance,
+    matched_image: isUnknown ? null : s.images[file.size % s.images.length],
     k: status.k,
     model_version: status.version,
     elapsed_ms: 8 + (file.size % 90) / 10,
-    threshold: null,
+    threshold: threshold ?? null,
     processed_image,
     reconstructed_image,
   }
@@ -180,4 +185,11 @@ export async function getEigenfaces(): Promise<EigenfacesResponse> {
     })),
     singular_values,
   }
+}
+
+export async function getSubjectFace(subject: string): Promise<SubjectFace> {
+  await sleep(250)
+  const idx = subjects.findIndex((s) => s.id === subject)
+  if (idx < 0) throw new ApiError('SUBJECT_NOT_FOUND', `Subjek dengan ID ${subject} tidak ditemukan di model.`, 404)
+  return { subject, model_version: status.version, k: status.k, image: grayFaceSvg(idx + 1, true) }
 }

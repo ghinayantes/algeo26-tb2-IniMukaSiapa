@@ -6,6 +6,7 @@ import type {
   RecognizeResult,
   RemoveSubjectResult,
   Subject,
+  SubjectFace,
 } from './types'
 import { ApiError } from './errors'
 import * as mock from './mock'
@@ -61,12 +62,20 @@ export function getEigenfaces(): Promise<EigenfacesResponse> {
   return request<EigenfacesResponse>('/api/eigenfaces')
 }
 
-export function recognize(file: File): Promise<RecognizeResult> {
-  if (USE_MOCK) return mock.recognize(file)
+export function getSubjectFace(subject: string): Promise<SubjectFace> {
+  if (USE_MOCK) return mock.getSubjectFace(subject)
+  return request<SubjectFace>(`/api/subjects/${encodeURIComponent(subject)}/face`)
+}
+
+export function recognize(file: File, threshold?: number | null): Promise<RecognizeResult> {
+  if (USE_MOCK) return mock.recognize(file, threshold)
   const fd = new FormData()
   fd.append('file', file)
-  return request<RecognizeResult>('/api/recognize', { method: 'POST', body: fd })
+  const query = threshold != null ? `?threshold=${encodeURIComponent(threshold)}` : ''
+  return request<RecognizeResult>(`/api/recognize${query}`, { method: 'POST', body: fd })
 }
+
+export const RECOMMENDED_THRESHOLD = 9.0
 
 export function addImages(
   mode: 'existing' | 'new',

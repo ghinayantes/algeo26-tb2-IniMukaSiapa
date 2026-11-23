@@ -1,24 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useModelStatus } from '../hooks/useModelStatus'
 import { useObjectUrl } from '../hooks/useObjectUrl'
-
-export function FaceMark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <circle cx="9.5" cy="10.5" r="1" fill="currentColor" />
-      <circle cx="14.5" cy="10.5" r="1" fill="currentColor" />
-      <path d="M9.5 15c1.4 1.1 3.6 1.1 5 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
-}
+import { isTouchDevice } from '../lib/device'
 
 export function UploadIcon() {
   return (
@@ -38,11 +23,21 @@ export function CloseIcon({ size = 14 }: { size?: number }) {
 }
 
 export function Nav() {
+  const [floating, setFloating] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setFloating(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
-    <header className="nav">
+    <header className={floating ? 'nav is-floating' : 'nav'}>
       <nav className="container nav-inner" aria-label="Navigasi utama">
+        <img className="nav-logo" src="/itb-stei.png" alt="Institut Teknologi Bandung dan STEI ITB" />
         <NavLink to="/" className="brand" end>
-          <FaceMark className="brand-mark" />
+          <span className="brand-mark" aria-hidden="true" />
           <span className="brand-text">IniMukaSiapa</span>
         </NavLink>
         <ul className="nav-links">
@@ -78,12 +73,22 @@ const STATE_TEXT = {
   error: 'Bermasalah',
 } as const
 
+function StatusGlyph({ state }: { state: string }) {
+  return (
+    <span className={`status-glyph ${state}`} aria-hidden="true">
+      {Array.from({ length: 9 }, (_, i) => (
+        <i key={i} style={{ '--i': i } as CSSProperties} />
+      ))}
+    </span>
+  )
+}
+
 export function StatusPill() {
   const { status, error } = useModelStatus()
   if (error && !status) {
     return (
       <span className="status-pill" role="status" title={error}>
-        <span className="status-dot offline" />
+        <StatusGlyph state="offline" />
         <span className="status-text">Terputus</span>
       </span>
     )
@@ -91,24 +96,32 @@ export function StatusPill() {
   if (!status) {
     return (
       <span className="status-pill" role="status">
-        <span className="status-dot" />
+        <StatusGlyph state="checking" />
         <span className="status-text">Memeriksa…</span>
       </span>
     )
   }
-  const detail =
-    status.state === 'training' ? 'memproses foto baru' : status.state === 'ready' ? `${status.n_subjects} orang` : ''
+  const ready = status.state === 'ready'
+  const detail = status.state === 'training' ? 'foto baru' : null
   return (
     <span
       className="status-pill"
       role="status"
       aria-live="polite"
-      aria-label={`Model ${STATE_TEXT[status.state]}`}
+      aria-label={ready ? `Model siap, dataset saat ini ${status.n_subjects} orang` : `Model ${STATE_TEXT[status.state]}`}
       title={status.message ?? `Model versi ${status.version}, memakai ${status.k} komponen`}
     >
-      <span className={`status-dot ${status.state === 'empty' ? 'training' : status.state}`} />
-      <span className="status-text">{STATE_TEXT[status.state]}</span>
-      <span className="status-detail muted">{detail}</span>
+      <StatusGlyph state={status.state === 'empty' ? 'training' : status.state} />
+      <span className="status-text">
+        {ready ? (
+          <>
+            <span className="status-label">Dataset saat ini:</span> <b>{status.n_subjects}</b> orang
+          </>
+        ) : (
+          STATE_TEXT[status.state]
+        )}
+      </span>
+      {detail && <span className="status-detail">{detail}</span>}
     </span>
   )
 }
@@ -224,7 +237,7 @@ export function Dropzone({
       <p className="dropzone-title">{title}</p>
       <p className="dropzone-hint">{hint}</p>
       <span className="btn btn-quiet" aria-hidden="true">
-        Pilih dari komputer
+        {isTouchDevice ? 'Pilih foto' : 'Pilih dari komputer'}
       </span>
       <input
         ref={input}
