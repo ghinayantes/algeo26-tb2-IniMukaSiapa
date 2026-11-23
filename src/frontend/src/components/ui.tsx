@@ -114,7 +114,7 @@ export function StatusPill() {
       <span className="status-text">
         {ready ? (
           <>
-            Dataset saat ini: <b>{status.n_subjects}</b> orang
+            <span className="status-label">Dataset saat ini:</span> <b>{status.n_subjects}</b> orang
           </>
         ) : (
           STATE_TEXT[status.state]
