@@ -2731,6 +2731,17 @@ kbd {
   margin: 0;
   color: var(--ink);
 }
+.result-answer .result-label {
+  overflow-wrap: anywhere;
+}
+.result-answer .result-label-long {
+  font-size: clamp(28px, 2.8vw, 42px);
+  letter-spacing: -0.03em;
+}
+.result-answer .result-label-longer {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.02em;
+}
 .result-label-unknown {
   font-size: clamp(32px, 4vw, 52px) !important;
   color: var(--ink-2) !important;
@@ -3346,6 +3357,9 @@ kbd {
   gap: clamp(16px, 2.4vw, 28px);
   align-items: center;
 }
+.studio-match > div {
+  min-width: 0;
+}
 .studio-match .face {
   box-shadow: 0 0 0 1px var(--line-soft);
 }
@@ -3368,6 +3382,8 @@ kbd {
 }
 .studio-more {
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin-top: 18px;
   font-size: 17px;
   letter-spacing: 0;
