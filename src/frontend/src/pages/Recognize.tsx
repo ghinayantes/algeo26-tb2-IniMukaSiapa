@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage, recognize, RECOMMENDED_THRESHOLD, validateImageFile } from '../api/client'
 import type { RecognizeResult } from '../api/types'
@@ -58,6 +58,21 @@ function imageFromClipboard(e: ClipboardEvent): File | null {
     return new File([f], `tempel-${Date.now()}.${ext}`, { type: f.type })
   }
   return null
+}
+
+function labelSizeClass(label: string) {
+  if (label.length > 14) return 'result-label-longer'
+  if (label.length > 6) return 'result-label-long'
+  return ''
+}
+
+function breakable(label: string) {
+  return label.split(/(?<=[_-])/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ))
 }
 
 export default function Recognize() {
@@ -445,7 +460,7 @@ export default function Recognize() {
                               {result.status === 'recognized' ? (
                                 <p className="result-answer">
                                   <span className="result-kicker">Ini muka</span>
-                                  <span className="result-label">{result.label}</span>
+                                  <span className={`result-label ${labelSizeClass(result.label ?? '')}`}>{breakable(result.label ?? '')}</span>
                                 </p>
                               ) : (
                                 <>
@@ -469,7 +484,7 @@ export default function Recognize() {
                               </p>
                               {result.label && (
                                 <Link className="link-arrow studio-more" to={`/galeri?subjek=${encodeURIComponent(result.label)}`}>
-                                  Foto {result.label} lainnya
+                                  Foto {breakable(result.label)} lainnya
                                 </Link>
                               )}
                             </div>
