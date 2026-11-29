@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { useEffect } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Banner, Nav } from './components/ui'
 import { ModelStatusProvider, useModelStatus } from './hooks/useModelStatus'
@@ -6,9 +6,8 @@ import AddData from './pages/AddData'
 import Eigenfaces from './pages/Eigenfaces'
 import Gallery from './pages/Gallery'
 import Recognize from './pages/Recognize'
+import Theory from './pages/Theory'
 import Splash from './components/Splash'
-
-const Theory = lazy(() => import('./pages/Theory'))
 
 // x dalam satuan sel 16px agar pas di grid; nilai negatif diukur dari tepi kanan
 const PIXELS = [
@@ -88,7 +87,7 @@ export default function App() {
             <Route path="/galeri" element={<Gallery />} />
             <Route path="/tambah" element={<AddData />} />
             <Route path="/eigenfaces" element={<Eigenfaces />} />
-            <Route path="/teori" element={<Suspense fallback={null}><Theory /></Suspense>} />
+            <Route path="/teori" element={<Theory />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
