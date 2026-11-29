@@ -1,0 +1,1013 @@
+\documentclass[11pt,a4paper]{report}
+
+% ===== Paket =====
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[indonesian]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[normalem]{ulem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{indentfirst}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Laporan Tugas Besar II IF2123: EigenTsar},
+  pdfauthor={Kelompok IniMukaSiapa},
+  pdfsubject={IF2123 Aljabar Linier dan Geometri},
+  pdfcreator={},
+  pdfproducer={},
+}
+
+\graphicspath{{img/}}
+
+\definecolor{brand}{HTML}{2F4FD6}
+\definecolor{codebg}{HTML}{F5F7FB}
+\definecolor{codegray}{HTML}{6B7280}
+
+\lstdefinestyle{py}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{brand}\bfseries,
+  commentstyle=\color{codegray}\itshape,
+  stringstyle=\color{teal!70!black},
+  numbers=left,
+  numberstyle=\tiny\color{codegray},
+  frame=single,
+  rulecolor=\color{black!15},
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=1.5em,
+  framexleftmargin=1.5em,
+}
+\lstset{style=py}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.4em}
+\renewcommand{\baselinestretch}{1.15}
+\emergencystretch=3em
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Laporan Tugas Besar II IF2123}
+\fancyhead[R]{\small Kelompok IniMukaSiapa}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\newcommand{\lengkapi}[1]{\textcolor{red!70!black}{\textbf{[#1]}}}
+
+\newcommand{\shot}[3][\linewidth]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=#1]{#2}
+    \caption{#3}
+    \label{fig:#2}
+  \end{figure}}
+
+\addto\captionsindonesian{\renewcommand{\bibname}{Daftar Pustaka}}
+
+\begin{document}
+
+% ===== Sampul =====
+\begin{titlepage}
+  \centering
+  {\Large\bfseries Laporan Tugas Besar II\par}
+  \vspace{0.3cm}
+  {\large IF2123 Aljabar Linier dan Geometri\par}
+  \vspace{1cm}
+  {\LARGE\bfseries EigenTsar: Sistem Keamanan Biometrik dengan Pengenalan Wajah dan Pembaruan Dataset Dinamis Berbasis PCA-SVD\par}
+  \vspace{0.6cm}
+  {\large Semester I Tahun 2026/2027\par}
+  \vspace{1.2cm}
+
+  \IfFileExists{img/foto-kelompok.jpg}{%
+    \includegraphics[width=0.62\textwidth]{foto-kelompok.jpg}%
+  }{%
+    \fbox{\parbox[c][6.5cm][c]{0.62\textwidth}{\centering
+      \lengkapi{Foto bersama seluruh anggota kelompok}\\[4pt]
+      \small simpan sebagai \texttt{docs/img/foto-kelompok.jpg}}}%
+  }
+
+  \vspace{1cm}
+  {\Large\bfseries Kelompok IniMukaSiapa\par}
+  \vspace{0.4cm}
+  \begin{tabular}{ll}
+    Cynthia Winda Wijaya & 13525066 \\
+    Khasya Nurul Amini   & 13525108 \\
+    Ghina Emelia Yantes  & 13525119 \\
+  \end{tabular}
+
+  \vfill
+  {\large Laboratorium Ilmu dan Rekayasa Komputasi\par}
+  {\large Program Studi Teknik Informatika\par}
+  {\large Sekolah Teknik Elektro dan Informatika\par}
+  {\large Institut Teknologi Bandung\par}
+  {\large 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% ===== Pendahuluan =====
+\chapter{Pendahuluan}
+
+\section{Deskripsi Persoalan}
+
+Berkat keandalan mesin kalkulasi matriks yang dibangun sebelumnya, riset Proyek Stuzha di bawah pimpinan Mitya kini berjalan tanpa hambatan. Namun, keberhasilan tersebut memancing ancaman baru. Proyek Stuzha harus dipecah dan dikerjakan secara terpisah, sehingga keamanan fasilitas riset menjadi semakin penting. Di tengah situasi tersebut, sejumlah oknum memanfaatkan kekacauan untuk menyusup ke fasilitas riset. Petinggi organisasi Druzhna, Vesna, membutuhkan alat keamanan yang sanggup mengenali wajah personel secara akurat dari arsip data yang sudah ada, sehingga orang asing tidak dapat mengakses komputer-komputer vital milik Druzhna.
+
+Vesna kembali melayangkan komisi melalui Adventurers' Guild kepada mahasiswa IF2123 Aljabar Linier dan Geometri untuk merancang sistem pengenalan wajah otomatis berbasis \emph{Eigenfaces} yang ditenagai oleh \emph{Principal Component Analysis} (PCA) dan \emph{Singular Value Decomposition} (SVD).
+
+Secara teknis, persoalan ini adalah membangun aplikasi web yang menerima sebuah citra wajah, merepresentasikannya sebagai vektor dalam ruang berdimensi rendah yang dibentuk dari \emph{dataset} wajah terdaftar, lalu menentukan identitas citra tersebut berdasarkan jarak Euclidean terdekat. \emph{Dataset} yang digunakan adalah Georgia Tech Face Database versi \emph{cropped} yang berisi 50 subjek. Data \emph{training} terdiri atas 550 citra (11 citra per subjek) dan data \emph{validation} terdiri atas 100 citra (2 citra per subjek). Selain mengenali wajah, aplikasi harus dapat menerima citra baru, baik untuk subjek lama maupun subjek baru, dan memperbarui model secara otomatis tanpa memulai ulang \emph{server}.
+
+Batasan terpenting tugas ini adalah seluruh perhitungan nilai dan vektor eigen, SVD, PCA, \emph{mean face}, \emph{mean-centering}, proyeksi, serta pengukuran jarak harus diimplementasikan sendiri. Pustaka hanya boleh digunakan untuk operasi dasar matriks dan pengolahan citra.
+
+\section{Tujuan}
+
+Tujuan pembuatan program adalah sebagai berikut.
+\begin{enumerate}
+  \item Membangun aplikasi web pengenalan wajah berbasis \emph{Eigenfaces} dengan \emph{frontend} berbasis TypeScript dan \emph{backend} yang mengimplementasikan PCA melalui SVD secara mandiri.
+  \item Menerapkan konsep nilai dan vektor eigen, SVD, perubahan basis, serta proyeksi vektor pada persoalan nyata pengenalan wajah.
+  \item Menyediakan fitur penambahan citra dan subjek baru yang memperbarui \emph{mean face}, basis \emph{eigenfaces}, dan proyeksi \emph{dataset} secara otomatis.
+  \item Mengevaluasi akurasi pengenalan pada data \emph{validation} untuk berbagai nilai $k$ serta menganalisis faktor-faktor yang memengaruhi keberhasilan pengenalan.
+  \item Mengerjakan fitur bonus berupa kontainerisasi dan \emph{deployment}, \emph{Beautiful UI/UX}, penulisan laporan dengan \LaTeX, galeri \emph{eigenfaces}, serta \emph{threshold} untuk wajah tidak dikenal.
+\end{enumerate}
+
+% ===== Dasar Teori =====
+\chapter{Dasar Teori}
+
+Pada bab ini, setiap citra direpresentasikan sebagai vektor kolom. Terdapat $N$ citra \emph{training}, masing-masing berukuran $h \times w$ piksel setelah prapemrosesan, sehingga banyak fitur setiap citra adalah $d = hw$. Pada program kami, $h = 80$ dan $w = 64$, sehingga $d = 5120$.
+
+\section{Persiapan Data Citra}
+
+Citra RGB diubah menjadi citra skala abu-abu (\emph{grayscale}) agar setiap piksel cukup direpresentasikan oleh satu nilai intensitas, dengan rumus
+\begin{equation}
+  I = 0.299R + 0.587G + 0.114B.
+\end{equation}
+Setelah itu, ukuran seluruh citra diseragamkan menggunakan metode interpolasi yang sama. Matriks citra $I \in \mathbb{R}^{h\times w}$ diubah menjadi vektor $x \in \mathbb{R}^d$ dengan menggabungkan kolom-kolomnya secara berurutan (vektorisasi atau \emph{flatten}), misalnya
+\begin{equation}
+  I = \begin{bmatrix} 10 & 40 \\ 20 & 50 \\ 30 & 60 \end{bmatrix}
+  \longrightarrow
+  x = \begin{bmatrix} 10 & 20 & 30 & 40 & 50 & 60 \end{bmatrix}^T.
+\end{equation}
+Seluruh citra \emph{training} kemudian disusun menjadi matriks data
+\begin{equation}
+  X = [x_1 \mid x_2 \mid \cdots \mid x_N] \in \mathbb{R}^{d\times N},
+\end{equation}
+dengan label identitas $\ell_i$ untuk setiap kolom $x_i$. Citra \emph{training}, \emph{validation}, dan kueri harus diproses dengan ukuran, konversi warna, skala intensitas, dan urutan vektorisasi yang sama.
+
+\section{Nilai Eigen dan Vektor Eigen}
+
+\subsection{Definisi}
+Untuk matriks persegi $B \in \mathbb{R}^{n\times n}$, vektor tak nol $v$ disebut vektor eigen dari $B$ apabila terdapat skalar $\lambda$ sehingga
+\begin{equation}
+  Bv = \lambda v.
+\end{equation}
+Skalar $\lambda$ disebut nilai eigen yang bersesuaian dengan $v$.
+
+\subsection{Makna Geometris}
+Secara geometris, perkalian $Bv$ adalah transformasi linear terhadap vektor $v$. Pada umumnya transformasi mengubah arah dan panjang vektor. Vektor eigen adalah vektor istimewa yang arahnya tidak berubah oleh transformasi tersebut; vektor itu hanya diregangkan, dimampatkan, atau dibalik arahnya dengan faktor $\lambda$. Jika $|\lambda| > 1$ vektor diregangkan, jika $|\lambda|<1$ vektor dimampatkan, dan jika $\lambda < 0$ arahnya dibalik. Dengan demikian, vektor eigen menunjukkan sumbu-sumbu ``alami'' dari suatu transformasi.
+
+\subsection{Cara Mencari}
+Secara analitik, nilai eigen diperoleh dari persamaan karakteristik
+\begin{equation}
+  \det(\lambda I - B) = 0,
+\end{equation}
+lalu vektor eigen untuk setiap $\lambda$ diperoleh dari ruang solusi SPL homogen $(\lambda I - B)v = 0$. Cara ini tidak praktis untuk matriks berukuran besar karena memerlukan pencarian akar polinomial berderajat $n$. Oleh karena itu, digunakan metode numerik iteratif.
+
+Pada matriks simetris riil, seluruh nilai eigen bernilai riil dan vektor-vektor eigennya dapat dipilih ortonormal, sehingga
+\begin{equation}
+  B = Q\Lambda Q^T, \qquad Q^TQ = I.
+\end{equation}
+
+\subsection{Metode Rotasi Jacobi}
+Program kami menggunakan metode rotasi Jacobi untuk matriks simetris. Idenya adalah menghilangkan elemen luar diagonal satu per satu menggunakan rotasi bidang (rotasi Givens), sampai matriks menjadi (hampir) diagonal. Langkah-langkahnya adalah sebagai berikut.
+\begin{enumerate}
+  \item Inisialisasi $D = B$ dan $Q = I$.
+  \item Pilih pasangan indeks $p \ne q$ dengan elemen luar diagonal $D_{pq}$ yang belum cukup kecil.
+  \item Hitung koefisien rotasi $c = \cos\theta$ dan $s = \sin\theta$ yang membuat $D_{pq}$ menjadi nol.
+  \item Bentuk rotasi $J$ yang sama dengan identitas kecuali pada blok baris dan kolom $p,q$, lalu perbarui $D \leftarrow J^TDJ$ dan $Q \leftarrow QJ$.
+  \item Ulangi hingga norma elemen luar diagonal memenuhi
+  \begin{equation}
+    \sqrt{\sum_{p\ne q} D_{pq}^2} \le \max(\varepsilon_{\text{abs}},\ \varepsilon_{\text{rel}}\|B\|_F).
+  \end{equation}
+\end{enumerate}
+Diagonal akhir $D$ berisi nilai eigen, sedangkan kolom $Q$ berisi vektor eigen yang bersesuaian. Karena rotasi bersifat ortogonal, $Q$ selalu ortonormal. Pembaruan cukup dilakukan pada baris dan kolom $p$ dan $q$ tanpa membentuk matriks $J$ secara penuh.
+
+\section{Singular Value Decomposition (SVD)}
+
+SVD memfaktorkan sembarang matriks $A \in \mathbb{R}^{d\times N}$ menjadi
+\begin{equation}
+  A = U\Sigma V^T,
+\end{equation}
+dengan $U$ dan $V$ berkolom ortonormal serta $\Sigma$ berisi nilai singular tak negatif yang terurut menurun. Jika $r = \operatorname{rank}(A)$, bentuk ringkasnya adalah $A = U_r\Sigma_rV_r^T$ dengan $U_r\in\mathbb{R}^{d\times r}$, $\Sigma_r\in\mathbb{R}^{r\times r}$, dan $V_r\in\mathbb{R}^{N\times r}$.
+
+Hubungan SVD dengan dekomposisi eigen adalah
+\begin{equation}
+  A^TAv_i = \sigma_i^2v_i, \qquad AA^Tu_i = \sigma_i^2u_i.
+\end{equation}
+Secara geometris, SVD menyatakan bahwa setiap transformasi linear dapat diuraikan menjadi rotasi ($V^T$), penskalaan sepanjang sumbu-sumbu ($\Sigma$), dan rotasi lagi ($U$).
+
+Pada data citra, $d$ jauh lebih besar daripada $N$. Untuk 550 citra berukuran $64\times 80$, matriks $AA^T$ berukuran $5120\times5120$, sedangkan matriks Gram $G = A^TA$ hanya berukuran $550\times550$. Oleh karena itu, SVD dihitung melalui matriks Gram: setelah memperoleh pasangan eigen $(\gamma_i, v_i)$ dari $Gv_i=\gamma_iv_i$, dihitung
+\begin{equation}
+  \sigma_i = \sqrt{\gamma_i}, \qquad u_i = \frac{Av_i}{\sigma_i}, \qquad \gamma_i > 0.
+\end{equation}
+Nilai eigen diurutkan menurun dan urutan yang sama diterapkan pada $v_i$, $\sigma_i$, dan $u_i$. Nilai eigen yang terlalu kecil tidak digunakan sebagai pembagi.
+
+\section{Principal Component Analysis (PCA)}
+
+PCA mencari arah-arah ortogonal yang menangkap variansi terbesar dari data terpusat. Dengan matriks kovariansi
+\begin{equation}
+  C = \frac{1}{N}AA^T = U_r\frac{\Sigma_r^2}{N}U_r^T,
+\end{equation}
+kolom-kolom $U_r$ merupakan arah komponen utama dan variansi pada arah ke-$i$ adalah $\lambda_i = \sigma_i^2/N$. Dengan kata lain, PCA dapat dihitung langsung dari SVD matriks data terpusat tanpa membentuk matriks kovariansi.
+
+Untuk mempertahankan $k$ komponen teratas, dibentuk $U_k = [u_1\mid\cdots\mid u_k]$ dengan $U_k^TU_k = I_k$. Karena $\sum_i a_i = 0$, kolom-kolom $A$ bergantung linear sehingga
+\begin{equation}
+  1 \le k \le r \le \min(d, N-1).
+\end{equation}
+Proporsi variansi yang dipertahankan adalah
+\begin{equation}
+  \eta(k) = \frac{\sum_{i=1}^{k}\sigma_i^2}{\sum_{i=1}^{r}\sigma_i^2}.
+\end{equation}
+Persentase ini menyatakan variansi yang dipertahankan, bukan akurasi pengenalan wajah.
+
+\section{Penerapan PCA melalui SVD pada Eigenfaces}
+
+\subsection{Mean-Centering}
+\emph{Mean face} diperoleh dengan merata-ratakan setiap posisi piksel pada seluruh citra \emph{training},
+\begin{equation}
+  \mu = \frac{1}{N}\sum_{i=1}^{N}x_i,
+\end{equation}
+lalu setiap citra dipusatkan:
+\begin{equation}
+  a_i = x_i - \mu, \qquad A = [a_1\mid\cdots\mid a_N].
+\end{equation}
+Pemusatan membuat analisis berfokus pada variasi terhadap wajah rata-rata. Vektor $\mu$ hanya dihitung dari data \emph{training} dan digunakan pula untuk citra \emph{validation} dan kueri.
+
+\subsection{Pembentukan Basis Eigenfaces}
+SVD dari $A$ menghasilkan kolom-kolom $u_i$ yang masing-masing memiliki $d$ elemen. Dengan membalik urutan vektorisasi, setiap $u_i$ dapat ditampilkan sebagai citra berukuran $h\times w$ yang disebut \emph{eigenface}. \emph{Eigenface} adalah pola perubahan terhadap \emph{mean face}, bukan foto subjek tertentu. Karena elemennya dapat bernilai negatif, \emph{eigenface} dinormalisasi hanya untuk ditampilkan:
+\begin{equation}
+  \tilde{u}_i[p] = 255\,\frac{u_i[p]-\min(u_i)}{\max(u_i)-\min(u_i)}.
+\end{equation}
+
+\subsection{Proyeksi Citra}
+Seluruh citra \emph{training} diproyeksikan ke ruang \emph{eigenfaces}:
+\begin{equation}
+  Z = U_k^TA \in \mathbb{R}^{k\times N}.
+\end{equation}
+Kolom $c_i$ pada $Z$ adalah koordinat citra ke-$i$ dalam basis \emph{eigenfaces}. Proyeksi ini merupakan perubahan basis dari basis standar piksel ke basis ortonormal $\{u_1,\ldots,u_k\}$. Citra dapat direkonstruksi kembali dengan
+\begin{equation}
+  x_i \approx \mu + U_kc_i.
+\end{equation}
+Untuk citra kueri $x_q$, dihitung $a_q = x_q-\mu$ dan $c_q = U_k^Ta_q$ menggunakan $\mu$ dan $U_k$ dari model \emph{training} yang sama.
+
+\section{Pencocokan Wajah Menggunakan Jarak Euclidean}
+
+Jarak antara kueri dan citra \emph{training} ke-$i$ dihitung di ruang \emph{eigenfaces}:
+\begin{equation}
+  d_i = \|c_q-c_i\|_2 = \sqrt{\sum_{j=1}^{k}(c_{qj}-c_{ij})^2}.
+\end{equation}
+Identitas prediksi adalah label citra terdekat:
+\begin{equation}
+  i^* = \arg\min_{1\le i\le N} d_i, \qquad \hat\ell = \ell_{i^*}.
+\end{equation}
+Jika beberapa citra memiliki jarak yang persis sama, program memilih citra dengan indeks terkecil pada matriks data. Jarak ini bukan probabilitas atau persentase keyakinan. Akurasi pada data \emph{validation} dihitung sebagai
+\begin{equation}
+  \text{akurasi} = \frac{\text{jumlah kueri \emph{validation} dengan identitas benar}}{\text{jumlah seluruh kueri \emph{validation}}}\times 100\%.
+\end{equation}
+
+\section{Pembaruan Model}
+
+Jika $m$ citra baru $z_1,\ldots,z_m$ ditambahkan, rata-rata baru menjadi
+\begin{equation}
+  \mu_{\text{baru}} = \frac{N\mu + \sum_{j=1}^{m}z_j}{N+m}.
+\end{equation}
+Karena rata-rata berubah, matriks terpusat $A$, basis $U_k$, dan proyeksi $Z$ juga berubah. Oleh karena itu, SVD dihitung ulang dan seluruh citra diproyeksikan kembali. Proyeksi lama tidak boleh digabungkan dengan proyeksi model baru karena keduanya dinyatakan dalam basis dan titik asal yang berbeda.
+
+\section{Penolakan Wajah Tidak Dikenal}
+
+Tanpa mekanisme penolakan, pencarian tetangga terdekat akan selalu memilih salah satu identitas terdaftar. Dengan ambang $\tau$ terhadap jarak terdekat $d_{\min} = \min_i d_i$, keputusan pengenalan menjadi
+\begin{equation}
+  \text{hasil}(x_q) =
+  \begin{cases}
+    \ell_{i^*}, & d_{\min}\le\tau,\\
+    \text{wajah tidak dikenali}, & d_{\min}>\tau.
+  \end{cases}
+\end{equation}
+Ambang yang terlalu kecil menolak wajah terdaftar, sedangkan ambang yang terlalu besar menerima wajah asing. Evaluasi dilakukan dengan dua besaran: proporsi wajah dikenal yang diterima (\emph{true positive rate}, TPR) dan proporsi wajah asing yang ditolak (\emph{true negative rate}, TNR).
+
+\section{Aplikasi Web}
+
+\subsection{Arsitektur Client--Server}
+Aplikasi web menggunakan arsitektur \emph{client--server}. \emph{Client} adalah peramban pengguna yang menampilkan antarmuka dan mengirim permintaan, sedangkan \emph{server} menerima permintaan, memprosesnya, lalu mengirim respons. Komunikasi keduanya mengikuti pola \emph{request--response} melalui protokol HTTP. Metode yang umum digunakan adalah GET untuk mengambil data, POST untuk mengirim data, PUT untuk memperbarui data, dan DELETE untuk menghapus data. Respons disertai kode status, misalnya 200 OK, 202 Accepted, 400 Bad Request, 404 Not Found, 409 Conflict, dan 503 Service Unavailable.
+
+\subsection{Frontend, Backend, dan JSON}
+\emph{Frontend} berjalan di peramban dan dibangun dengan HTML, CSS, dan JavaScript/TypeScript. \emph{Backend} berjalan di \emph{server} dan menangani logika bisnis serta komputasi. Keduanya bertukar data dalam format JSON (\emph{JavaScript Object Notation}), yaitu format teks ringan berbasis pasangan kunci--nilai.
+
+\subsection{Kontainerisasi}
+Docker mengemas aplikasi beserta seluruh dependensinya ke dalam \emph{image} sehingga aplikasi berjalan sama di berbagai lingkungan. Docker Compose mendefinisikan beberapa layanan beserta jaringan dan volumenya dalam satu berkas, sehingga seluruh aplikasi dapat dijalankan dengan satu perintah.
+
+% ===== Desain dan Implementasi =====
+\chapter{Desain dan Implementasi}
+
+\section{Arsitektur Aplikasi dan Teknologi}
+
+Aplikasi EigenTsar terdiri atas dua layanan, yaitu \emph{frontend} dan \emph{backend}, yang berkomunikasi melalui REST API berformat JSON. Gambar~\ref{fig:arsitektur} menunjukkan arsitektur aplikasi.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.9cm and 1.1cm,
+  box/.style={draw, rounded corners=3pt, align=center, minimum height=1.1cm, text width=3.2cm, font=\small, fill=white},
+  grp/.style={draw, dashed, rounded corners=5pt, inner sep=7pt, color=black!50},
+  arr/.style={-{Stealth}, thick},
+]
+\node[box, fill=brand!8] (browser) {Peramban pengguna\\(React + TypeScript)};
+\node[box, right=of browser, fill=black!4, dashed] (caddy) {Caddy (HTTPS)\\\emph{hanya saat deployment}};
+\node[box, right=of caddy] (nginx) {nginx\\berkas statis + \texttt{/api}};
+\node[box, below=1.5cm of nginx] (api) {FastAPI\\(\texttt{main.py})};
+\node[box, left=of api] (store) {\texttt{ModelStore}\\(\texttt{model.py})};
+\node[box, left=of store] (linalg) {\texttt{linalg/}\\Jacobi, SVD, PCA};
+\node[box, below=of store] (data) {\texttt{data/}\\train, added, cache};
+\draw[arr] (browser) -- (caddy);
+\draw[arr] (caddy) -- (nginx);
+\draw[arr] (nginx) -- node[right,font=\scriptsize]{\texttt{/api/}} (api);
+\draw[arr] (api) -- (store);
+\draw[arr] (store) -- (linalg);
+\draw[arr] (store) -- (data);
+\node[grp, fit=(nginx), label={[font=\scriptsize]above:Layanan \texttt{frontend}}] {};
+\node[grp, fit=(api)(store)(linalg)(data), label={[font=\scriptsize]below:Layanan \texttt{backend}}] {};
+\end{tikzpicture}
+\caption{Arsitektur aplikasi EigenTsar}
+\label{fig:arsitektur}
+\end{figure}
+
+Teknologi yang digunakan ditunjukkan pada Tabel~\ref{tab:teknologi}.
+
+\begin{table}[H]
+\centering
+\caption{Teknologi yang digunakan}
+\label{tab:teknologi}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+\textbf{Bagian} & \textbf{Teknologi} \\
+\midrule
+\emph{Frontend} & React 19, TypeScript, Vite, React Router 7, KaTeX (penulisan rumus pada halaman Teori), react-easy-crop (pemotongan foto) \\
+\emph{Backend} & Python 3.12, FastAPI, Uvicorn, NumPy (hanya operasi dasar matriks), Pillow (membaca dan mengubah ukuran citra) \\
+Pengujian & pytest (227 kasus uji), skrip uji Docker \texttt{smoke\_docker.py} \\
+Kontainerisasi & Docker, Docker Compose, nginx \\
+\emph{Deployment} & Azure VM Ubuntu 24.04, Caddy (HTTPS otomatis dengan Let's Encrypt), DuckDNS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Struktur Program dan Modul Penting}
+
+Struktur repositori ditunjukkan berikut ini.
+
+\begin{lstlisting}[language={},numbers=none]
+src/
+  backend/
+    app/
+      config.py          # ukuran citra, interpolasi, k, threshold
+      preprocessing.py   # grayscale, resize, skala, flatten
+      dataset.py         # baca dataset, tambah/hapus foto subjek
+      model.py           # build_model, recognize, cache, ModelStore
+      visual.py          # mean face, eigenfaces, rekonstruksi -> PNG
+      schemas.py         # skema respons API (Pydantic)
+      main.py            # endpoint FastAPI dan penanganan galat
+      linalg/
+        eigen.py         # rotasi Jacobi (nilai dan vektor eigen)
+        svd.py           # SVD melalui matriks Gram
+        pca.py           # mean face, centering, PCA, proyeksi, jarak
+    data/                # train/, validation/, added/, cache/
+  frontend/
+    src/
+      pages/             # Recognize, Gallery, AddData, Eigenfaces, Theory
+      components/        # Dropzone, FaceCropper, WebcamCapture, dll.
+      api/               # klien API dan pemetaan pesan galat
+      hooks/             # useModelStatus, useSubjects
+test/                    # pytest, skrip threshold, smoke test Docker
+docs/                    # laporan
+\end{lstlisting}
+
+Tabel~\ref{tab:api} merangkum \emph{endpoint} REST API yang disediakan \emph{backend}.
+
+\begin{table}[H]
+\centering
+\caption{Daftar \emph{endpoint} API}
+\label{tab:api}
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+\textbf{Metode} & \textbf{Endpoint} & \textbf{Fungsi} \\
+\midrule
+GET & \texttt{/api/model/status} & Status model (\texttt{training}, \texttt{ready}, \texttt{error}), versi, $k$, $r$, jumlah citra dan subjek \\
+GET & \texttt{/api/subjects} & Daftar subjek beserta URL citranya \\
+POST & \texttt{/api/recognize} & Mengenali satu citra; parameter opsional \texttt{threshold} \\
+GET & \texttt{/api/eigenfaces} & \emph{Mean face}, 16 \emph{eigenfaces} teratas, dan seluruh nilai singular \\
+GET & \texttt{/api/subjects/\{id\}/face} & Wajah rekonstruksi rata-rata subjek di ruang \emph{eigenfaces} \\
+POST & \texttt{/api/dataset/images} & Menambah foto subjek lama (\texttt{existing}) atau baru (\texttt{new}); respons 202 \\
+DELETE & \texttt{/api/subjects/\{id\}} & Menghapus foto tambahan suatu subjek lalu melatih ulang \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Setiap galat dikembalikan dalam format seragam \texttt{\{"error": \{"code", "message"\}\}} dengan kode seperti \texttt{INVALID\_IMAGE}, \texttt{INVALID\_REQUEST}, \texttt{FILE\_TOO\_LARGE}, \texttt{SUBJECT\_EXISTS}, \texttt{UPDATE\_IN\_PROGRESS}, dan \texttt{MODEL\_NOT\_READY}. \emph{Frontend} memetakan kode tersebut menjadi pesan berbahasa Indonesia yang mudah dipahami.
+
+\section{Alur Prapemrosesan Citra}
+
+Fungsi \texttt{load\_image} pada \texttt{preprocessing.py} digunakan untuk seluruh citra, baik \emph{training}, \emph{validation}, citra tambahan, maupun kueri, sehingga prapemrosesan selalu konsisten. Tahapannya adalah:
+\begin{enumerate}
+  \item membaca berkas dengan Pillow dan menegakkan orientasi berdasarkan tag EXIF (foto dari ponsel sering tersimpan miring);
+  \item mengubah citra menjadi \emph{grayscale} dengan mode \texttt{L} milik Pillow, yang memakai bobot $0.299R+0.587G+0.114B$;
+  \item mengubah ukuran menjadi $64\times80$ piksel dengan interpolasi bikubik;
+  \item membagi intensitas dengan 255 sehingga berada pada rentang $[0,1]$;
+  \item melakukan \emph{flatten} kolom demi kolom (\texttt{order="F"}) menjadi vektor berdimensi $d = 5120$.
+\end{enumerate}
+
+\begin{lstlisting}
+def load_image(path_or_bytes) -> np.ndarray:
+    with Image.open(source) as img:
+        img = ImageOps.exif_transpose(img)
+        img = img.convert("L")
+        img = img.resize((IMG_W, IMG_H), resample=RESAMPLE)
+        arr = np.asarray(img, dtype=np.float64) / PIXEL_SCALE
+    return flatten_image(arr)        # arr.flatten(order="F")
+\end{lstlisting}
+
+Berkas yang tidak dapat dibaca menghasilkan \texttt{ImageLoadError} yang diteruskan ke pengguna sebagai galat \texttt{INVALID\_IMAGE}, sehingga \emph{server} tidak berhenti secara tidak terkendali.
+
+\section{Alur Pembentukan Model}
+
+\subsection{Nilai dan Vektor Eigen}
+Fungsi \texttt{jacobi\_eigen} (\texttt{linalg/eigen.py}) mengimplementasikan metode rotasi Jacobi siklik dengan ambang. Pada setiap sapuan, pasangan $(p,q)$ dengan $|D_{pq}|$ di bawah ambang dilewati agar komputasi lebih cepat. Rotasi hanya memperbarui baris dan kolom $p$ dan $q$. Iterasi berhenti ketika norma luar diagonal memenuhi kriteria konvergensi; jika batas 100 sapuan tercapai tanpa konvergensi, fungsi melempar galat alih-alih mengembalikan hasil yang salah.
+
+\begin{lstlisting}
+theta = (aqq - app) / (2.0 * apq)
+t = 1.0 / (theta + sqrt(theta*theta + 1)) if theta >= 0 \
+    else -1.0 / (-theta + sqrt(theta*theta + 1))
+c = 1.0 / sqrt(t*t + 1.0);  s = t * c
+# perbarui hanya baris/kolom p dan q
+D[p], D[q] = c*rp - s*rq, s*rp + c*rq
+D[:, p], D[:, q] = D[p], D[q]
+D[p, p] = app - t*apq;  D[q, q] = aqq + t*apq
+D[p, q] = D[q, p] = 0.0
+Qt[p], Qt[q] = c*qp - s*qq, s*qp + c*qq    # akumulasi vektor eigen
+\end{lstlisting}
+
+\subsection{SVD melalui Matriks Gram}
+Fungsi \texttt{svd\_via\_gram} (\texttt{linalg/svd.py}) membentuk $G = A^TA$ berukuran $N\times N$, menghitung pasangan eigennya dengan \texttt{jacobi\_eigen}, mengurutkannya secara menurun, lalu membentuk $\sigma_i = \sqrt{\gamma_i}$ dan $u_i = Av_i/\sigma_i$. Rank numerik $r$ ditentukan sebagai banyaknya $\gamma_i > 10^{-10}\gamma_1$. Nilai eigen negatif kecil akibat pembulatan dianggap nol, sedangkan nilai negatif besar dilaporkan sebagai galat.
+
+\begin{lstlisting}
+G = A.T @ A
+gam, V = jacobi_eigen((G + G.T) / 2)
+order = np.argsort(-gam, kind="stable")
+gam, V = gam[order], V[:, order]
+r = int(np.count_nonzero(gam > tol * gam[0]))
+sigma_r = np.sqrt(gam[:r])
+U_r = (A @ V[:, :r]) / sigma_r
+\end{lstlisting}
+
+Pada 550 citra \emph{training}, diperoleh $r = 549 = N-1$, sesuai dengan teori bahwa kolom-kolom $A$ bergantung linear setelah pemusatan. Galat ortonormalitas $\max|U_r^TU_r - I|$ adalah $8.7\times10^{-9}$.
+
+\subsection{PCA, Pemilihan Komponen, dan Proyeksi}
+Fungsi \texttt{fit\_pca} (\texttt{linalg/pca.py}) menghitung \emph{mean face}, melakukan \emph{mean-centering}, menolak kasus seluruh citra identik ($A = 0$), lalu memanggil \texttt{svd\_via\_gram}. Fungsi \texttt{build\_model} (\texttt{model.py}) memvalidasi $k$ dengan \texttt{validate\_k} ($k$ harus bilangan bulat dengan $1\le k\le r$), mengambil $U_k$, dan menghitung $Z = U_k^T(X-\mu)$. Nilai bawaan adalah $k = 80$ (\texttt{DEFAULT\_K} pada \texttt{config.py}); pemilihan nilai ini dijelaskan pada Bab~\ref{chap:eksperimen}.
+
+Model disimpan sebagai objek \texttt{Model} yang tidak dapat diubah (\emph{frozen dataclass}) dan berisi $\mu$, $U_k$, seluruh $\sigma$, $Z$, label, \emph{path}, $k$, parameter prapemrosesan, nomor versi, dan waktu pembentukan. Dengan begitu, rata-rata, basis, dan proyeksi selalu berasal dari satu versi yang konsisten.
+
+\subsection{Cache Model}
+Pembentukan model dari 550 citra memerlukan sekitar 8 detik, terutama untuk rotasi Jacobi pada matriks $550\times550$. Agar inisialisasi berikutnya cepat, model disimpan di \texttt{data/cache/model.npz}. Cache dilengkapi \emph{fingerprint} SHA-256 dari daftar berkas (nama, ukuran, waktu modifikasi) dan parameter prapemrosesan. Jika \emph{dataset} atau parameter berubah, \emph{fingerprint} tidak cocok sehingga model dibangun ulang dari \emph{dataset} mentah. Penulisan cache dilakukan secara atomik melalui berkas sementara.
+
+\section{Alur Pengenalan Wajah}
+
+Alur pengenalan dari sisi pengguna hingga hasil tampil adalah sebagai berikut.
+\begin{enumerate}
+  \item Pengguna mengunggah atau menempelkan foto PNG/JPEG, atau mengambil foto dari kamera. \emph{Frontend} memeriksa tipe dan ukuran berkas (maksimal 5~MB).
+  \item Pengguna memotong foto agar sesuai dengan potongan \emph{dataset}, lalu foto ditampilkan kembali sebelum pengenalan.
+  \item \emph{Frontend} mengirim \texttt{POST /api/recognize} berisi berkas dan \emph{threshold} opsional.
+  \item \emph{Backend} memproses citra dengan \texttt{load\_image}, memproyeksikannya dengan $\mu$ dan $U_k$ dari model aktif, lalu memanggil \texttt{nearest} untuk mencari jarak Euclidean terkecil.
+  \item Respons berisi status, label, citra pembanding, jarak, $k$, versi model, \emph{threshold}, waktu pengenalan, citra kueri setelah prapemrosesan, dan citra rekonstruksinya dari $k$ komponen.
+\end{enumerate}
+
+\begin{lstlisting}
+def recognize(model, x):
+    c = project(x, model.mu, model.U_k)       # c = U_k^T (x - mu)
+    return nearest(c, model.Z, model.labels)
+
+def nearest(cq, Z, labels):
+    dist = np.sqrt(np.sum((Z - cq[:, None]) ** 2, axis=0))
+    idx = int(np.argmin(dist))   # tie-break: indeks terkecil
+    return labels[idx], idx, float(dist[idx])
+\end{lstlisting}
+
+Citra kueri tidak pernah ditambahkan ke data \emph{training}. Waktu pengenalan yang dilaporkan (\texttt{elapsed\_ms}) hanya mencakup proyeksi dan pencarian jarak, tidak termasuk pembuatan citra pratinjau.
+
+\section{Pembaruan Model ketika Citra atau Subjek Ditambahkan}
+
+Penambahan data ditangani oleh \texttt{ModelStore} (\texttt{model.py}) dengan alur berikut.
+\begin{enumerate}
+  \item \texttt{POST /api/dataset/images} menerima mode (\texttt{existing} atau \texttt{new}), nama subjek, dan maksimal 20 berkas. Nama subjek divalidasi (huruf, angka, \texttt{\_}, \texttt{-}, maksimal 32 karakter); subjek baru tidak boleh sudah ada, dan subjek lama harus sudah terdaftar.
+  \item Setiap berkas diperiksa dengan \texttt{load\_image} sebelum disimpan ke \texttt{data/added/<subjek>/}.
+  \item \texttt{ModelStore} mengubah status menjadi \texttt{training} lalu menjalankan pelatihan ulang di \emph{thread} latar belakang. API langsung mengembalikan kode 202 sehingga \emph{server} tetap responsif.
+  \item Pelatihan ulang membaca ulang seluruh citra (\texttt{train} dan \texttt{added}), menghitung ulang $\mu$, SVD, $U_k$, dan $Z$, menyimpan cache, lalu mengganti model aktif dengan model baru beserta nomor versi yang naik.
+  \item Selama pelatihan ulang, pengenalan tetap memakai model lama yang utuh. Model baru baru digunakan setelah seluruh perhitungannya selesai. Permintaan pembaruan kedua selama pelatihan ditolak dengan \texttt{UPDATE\_IN\_PROGRESS}.
+  \item Jika pelatihan gagal, berkas yang baru ditambahkan dihapus kembali (\emph{rollback}) dan status menjadi \texttt{error} dengan pesan yang jelas.
+\end{enumerate}
+\emph{Frontend} memantau \texttt{GET /api/model/status} secara berkala dan menampilkan tahapan pembaruan (memuat citra, menghitung SVD, memproyeksikan) dalam bentuk bilah kemajuan.
+
+\section{Implementasi Fitur Bonus}
+
+\subsection{Kontainerisasi dengan Docker dan Deployment}
+\emph{Backend} memiliki \texttt{Dockerfile} berbasis \texttt{python:3.12-slim} yang menjalankan Uvicorn dengan satu \emph{worker} (agar model tersimpan di satu proses). \emph{Frontend} memakai \emph{multi-stage build}: tahap pertama membangun aplikasi React dengan \texttt{node:22-alpine}, tahap kedua menyajikan hasilnya dengan nginx yang sekaligus meneruskan \texttt{/api/} ke \emph{backend}. Berkas \texttt{docker-compose.yml} mendefinisikan kedua layanan, \emph{health check} \emph{backend}, volume \texttt{src/backend/data} agar data tambahan tetap tersimpan, serta \texttt{restart: unless-stopped}. Seluruh aplikasi dijalankan dengan \texttt{docker compose up --build}.
+
+Untuk \emph{deployment}, aplikasi dijalankan di Azure VM Ubuntu 24.04. Konfigurasi tambahan pada berkas
+\texttt{docker-compose.https.yml} menambahkan layanan Caddy sebagai \emph{reverse proxy} yang mengurus sertifikat HTTPS Let's Encrypt secara otomatis untuk domain \url{https://inimukasiapa.duckdns.org}.
+
+\subsection{Galeri Eigenfaces}
+Halaman \texttt{/eigenfaces} menampilkan \emph{mean face} dan 16 \emph{eigenfaces} teratas dari model aktif, terurut berdasarkan nilai singular, lengkap dengan nomor komponen, nilai $\sigma_i$, dan persentase variansi yang dijelaskan. Normalisasi min--maks dilakukan pada salinan untuk visualisasi (\texttt{basis\_to\_url} di \texttt{visual.py}), sehingga basis yang dipakai untuk pengenalan tidak berubah. Hasilnya di-\emph{cache} per objek model sehingga galeri otomatis berganti ketika model baru selesai dilatih. Selain itu, halaman pengenalan menampilkan citra kueri setelah prapemrosesan dan hasil rekonstruksinya $\hat x = \mu + U_kc_q$, dan galeri subjek menampilkan rekonstruksi rata-rata setiap subjek ketika kursor diarahkan ke kartunya.
+
+\subsection{Threshold untuk Unknown Face}
+Parameter \texttt{threshold} pada \texttt{POST /api/recognize} bersifat opsional. Fungsi \texttt{decide} mengembalikan \texttt{unknown} jika $d_{\min} > \tau$ dan \texttt{recognized} jika sebaliknya. Nilai negatif, tak hingga, atau bukan angka ditolak dengan pesan galat. Pada antarmuka, \emph{threshold} diatur melalui menu ``Pengaturan lanjutan'' dengan tombol ``Pakai saran (9,0)'' yang mengisi nilai rekomendasi $\tau = 9.0$ (\texttt{RECOMMENDED\_THRESHOLD}). Keluaran selalu menampilkan status pengenalan, jarak terdekat, dan nilai ambang yang dipakai. Pemilihan nilai ambang dijelaskan pada Subbab~\ref{sec:threshold}.
+
+\subsection{Penulisan Laporan dengan \LaTeX}
+Laporan ini ditulis dengan \LaTeX. Berkas sumber \texttt{IniMukaSiapa.tex} beserta folder \texttt{img/} disimpan di folder \texttt{docs/} bersama berkas PDF-nya. Grafik pada Bab~\ref{chap:eksperimen} dibuat langsung dengan PGFPlots dari data eksperimen, dan diagram arsitektur dibuat dengan Ti\emph{k}Z.
+
+\section{Prinsip Desain UI/UX dan Penerapannya}
+
+Antarmuka dirancang dengan prinsip-prinsip berikut.
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{Visibilitas status sistem.} Kapsul ``Dataset saat ini'' pada bilah navigasi selalu menunjukkan apakah model siap, sedang diperbarui, atau gagal. Saat model dilatih ulang, halaman Tambah Data menampilkan bilah kemajuan beserta tahapan prosesnya (Gambar~\ref{fig:tambah-lama-proses}), dan halaman Kenali menampilkan pemberitahuan bahwa hasil masih memakai data sebelumnya.
+  \item \textbf{Pencegahan dan pemulihan dari kesalahan.} Masukan divalidasi sebelum dikirim: tipe dan ukuran berkas, format nama subjek, nama yang sudah terdaftar, serta nilai \emph{threshold}. Tombol aksi dinonaktifkan ketika masukan belum valid. Pesan galat ditulis dalam bahasa Indonesia baku yang menjelaskan masalah dan cara memperbaikinya (Gambar~\ref{fig:galat-berkas} dan~\ref{fig:galat-threshold}).
+  \item \textbf{Konsistensi.} Seluruh halaman memakai komponen yang sama, yaitu kartu, tombol, \emph{dropzone}, pemotong foto, dan \emph{banner}, dengan palet biru langit dan aksen biru tua yang seragam serta tipografi Inter.
+  \item \textbf{Kejelasan navigasi.} Lima menu utama (Kenali, Galeri, Tambah Data, Eigenfaces, Teori) selalu terlihat pada navigasi mengambang, dengan penanda halaman aktif.
+  \item \textbf{Bahasa yang berpusat pada pengguna.} Istilah teknis diterjemahkan menjadi bahasa sehari-hari, misalnya ``Batas jarak'' untuk \emph{threshold} dan ``Wajah rata-rata'' untuk \emph{mean face}. Hasil disertai keterangan seperti ``Makin kecil jaraknya, makin mirip wajahnya'' agar jarak tidak disalahpahami sebagai persentase.
+  \item \textbf{Pengungkapan bertahap.} Pengaturan \emph{threshold} disembunyikan di menu ``Pengaturan lanjutan''. Uraian proses (citra asli, hasil prapemrosesan, dan rekonstruksi) ditampilkan pada bagian terpisah bagi pengguna yang ingin tahu lebih dalam.
+  \item \textbf{Responsif.} Tata letak menyesuaikan diri untuk layar ponsel, tablet, dan desktop (Gambar~\ref{fig:mobile}). Pada perangkat sentuh, teks unggah berubah menjadi ``Ketuk untuk memilih foto wajah'' dan pengguna dapat berganti kamera depan atau belakang.
+  \item \textbf{Aksesibilitas.} Elemen interaktif diberi label ARIA, fokus dikunci di dalam dialog, pesan galat diumumkan dengan \texttt{role="alert"}, dan animasi dinonaktifkan jika pengguna memilih \emph{reduced motion}.
+\end{enumerate}
+
+% ===== Eksperimen =====
+\chapter{Eksperimen}
+\label{chap:eksperimen}
+
+Seluruh eksperimen dijalankan pada lingkungan yang sama, yaitu MacBook dengan prosesor Apple M2, Python 3.14, dan NumPy, dengan konfigurasi citra $64\times80$ piksel, interpolasi bikubik, dan skala intensitas $[0,1]$. Data \emph{training} terdiri atas 550 citra dan data \emph{validation} terdiri atas 100 citra yang tidak pernah dimasukkan ke model.
+
+\section{Tampilan Aplikasi}
+
+\shot{beranda}{Halaman utama (Kenali)}
+\shot{galeri}{Halaman Galeri yang menampilkan 50 subjek beserta foto-fotonya}
+\shot{galeri-2}{Daftar subjek pada halaman Galeri dengan pencarian dan filter sumber foto}
+
+\section{Pengujian Pengenalan Wajah}
+
+Gambar~\ref{fig:kenali-pratinjau} menunjukkan foto yang ditampilkan kembali setelah diunggah dan dipotong, sebelum tombol Kenali ditekan. Gambar~\ref{fig:kenali-hasil} menunjukkan hasil pengenalan citra \emph{validation} subjek \texttt{s03}. Program menampilkan citra kueri, identitas hasil pencocokan, citra pembanding, jarak Euclidean (5,94), status \emph{threshold}, dan waktu pengenalan.
+
+\shot{kenali-pratinjau}{Pratinjau foto sebelum pengenalan}
+\shot{kenali-hasil}{Hasil pengenalan citra \emph{validation} subjek \texttt{s03}}
+\shot{kenali-hasil-2}{Uraian proses: foto asli, hasil prapemrosesan $64\times80$ \emph{grayscale}, dan rekonstruksi dari $k = 80$ komponen}
+
+\subsection{Penanganan Masukan Tidak Valid}
+
+\shot{galat-berkas}{Pesan galat ketika berkas melebihi 5 MB}
+\shot{galat-threshold}{Pesan galat ketika \emph{threshold} bukan angka; tombol Kenali dinonaktifkan}
+
+Selain kedua contoh di atas, \emph{backend} juga menolak berkas yang bukan citra (\texttt{INVALID\_IMAGE}), nilai \emph{threshold} negatif, nama subjek tidak valid atau sudah terdaftar, permintaan pembaruan saat pelatihan sedang berjalan, serta permintaan pengenalan ketika model belum siap (\texttt{MODEL\_NOT\_READY}). Seluruh kasus ini diuji otomatis pada \texttt{test/test\_api.py}. Keseluruhan 227 kasus uji pytest lulus.
+
+\section{Pengujian Penambahan Citra pada Subjek Lama}
+
+Satu foto baru ditambahkan untuk subjek \texttt{s01}, yaitu versi cermin dari salah satu foto \emph{training}-nya. Setelah tombol ``Tambahkan foto'' ditekan, model dilatih ulang di latar belakang dan tahapan prosesnya ditampilkan. Setelah selesai, jumlah foto \texttt{s01} bertambah dari 11 menjadi 12 dan model baru langsung dipakai.
+
+\shot{tambah-lama-form}{Formulir penambahan foto untuk subjek lama \texttt{s01}}
+\shot{tambah-lama-proses}{Status pembaruan model saat pelatihan ulang berlangsung}
+\shot{tambah-lama-selesai}{Pembaruan selesai; \texttt{s01} kini memiliki 12 foto}
+
+\section{Pengujian Penambahan Subjek Baru}
+
+Subjek baru bernama \texttt{subjek\_baru} didaftarkan dengan dua foto dari identitas yang tidak ada pada \emph{dataset}. Setelah model dilatih ulang (550 citra menjadi 552 citra, 51 subjek, waktu pembentukan sekitar 9,0 detik), foto ketiga dari identitas yang sama diunggah melalui fitur pengenalan. Program mengenalinya sebagai \texttt{subjek\_baru} dengan jarak 19,66 (Gambar~\ref{fig:kenali-subjek-baru}). Galeri \emph{eigenfaces} juga diperbarui dan kini menyebutkan bahwa wajah rata-rata merupakan gabungan 552 foto (Gambar~\ref{fig:eigenfaces-baru}).
+
+\shot{tambah-baru-form}{Formulir pendaftaran subjek baru dengan dua foto}
+\shot{tambah-baru-selesai}{Subjek baru berhasil ditambahkan}
+\shot{kenali-subjek-baru}{Foto lain dari subjek baru dikenali dengan model terbaru}
+\shot{eigenfaces-baru}{Halaman Eigenfaces setelah pembaruan: wajah rata-rata dari 552 foto}
+
+Pengenalan tersebut benar, tetapi jarak 19,66 jauh lebih besar daripada jarak tipikal wajah \emph{validation} Georgia Tech (median 4,98). Untuk mencari penyebabnya, kami mengukur model yang berisi 550 citra \emph{training} ditambah dua foto subjek baru pada $k = 80$ (Tabel~\ref{tab:subjekbaru}).
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan foto Georgia Tech dan foto subjek baru di ruang \emph{eigenfaces} ($k=80$)}
+\label{tab:subjekbaru}
+\begin{tabularx}{\linewidth}{Xcc}
+\toprule
+\textbf{Besaran} & \textbf{Georgia Tech} & \textbf{Subjek baru} \\
+\midrule
+Rata-rata intensitas piksel (skala 0--1) & 0,32 & 0,48--0,61 \\
+Norma proyeksi $\|c_i\|$ (jarak ke \emph{mean face}) & median 8,70 & 21,5--30,5 \\
+Jarak antarfoto subjek yang sama & median 8,32 & 16,9--21,8 \\
+Jarak antarfoto subjek yang berbeda & median 12,60 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ada tiga penyebab. Pertama, foto subjek baru berupa foto studio yang jauh lebih terang, berlatar putih, dan potongannya berbeda dari \emph{dataset}. Karena \emph{eigenfaces} bekerja langsung pada intensitas piksel, foto-foto ini terproyeksi 2--3 kali lebih jauh dari \emph{mean face} dibanding foto Georgia Tech, sehingga seluruh jaraknya ikut membesar. Kedua, ketiga foto subjek baru berbeda pose, pencahayaan, dan potongan satu sama lain; jarak antarfoto orang yang sama (16,9--21,8) bahkan lebih besar daripada jarak tipikal antara dua orang berbeda di Georgia Tech (12,60). Ketiga, basis \emph{eigenfaces} masih didominasi variasi 550 foto Georgia Tech, dan ambang $\tau = 9{,}0$ dipilih berdasarkan skala jarak foto Georgia Tech. Akibatnya, jika \emph{threshold} diaktifkan, foto tersebut akan ditolak walaupun identitasnya terdaftar.
+
+Meskipun demikian, keputusan pengenalan tetap benar karena dua citra terdekat adalah kedua foto \texttt{subjek\_baru}, sedangkan citra subjek lain baru muncul pada jarak sekitar 26. Hasil ini menunjukkan bahwa subjek baru sebaiknya didaftarkan dengan lebih banyak foto yang potongan dan pencahayaannya mirip dengan \emph{dataset}, dan ambang perlu dikalibrasi ulang jika jenis foto yang dikenali berbeda dari data \emph{training}.
+
+\section{Perbandingan Akurasi dan Waktu untuk Berbagai Nilai \texorpdfstring{$k$}{k}}
+
+Pengujian dilakukan dengan data \emph{training} dan \emph{validation} yang sama untuk setiap nilai $k$. Waktu pengenalan adalah median dari 30 pengulangan atas 100 kueri \emph{validation} dan hanya mencakup proyeksi serta pencarian jarak. Waktu pembentukan model diukur terpisah dan relatif tetap sekitar 8,0--8,3 detik untuk semua $k$, karena hampir seluruh waktunya dipakai untuk dekomposisi eigen matriks Gram $550\times550$; pemilihan $k$ hanya memotong kolom $U$.
+
+\begin{table}[H]
+\centering
+\caption{Akurasi \emph{validation}, variansi yang dipertahankan, dan waktu pengenalan untuk berbagai nilai $k$}
+\label{tab:k}
+\begin{tabular}{rrrrr}
+\toprule
+$k$ & \textbf{Benar} & \textbf{Akurasi (\%)} & $\eta(k)$ (\%) & \textbf{Waktu per kueri (ms)} \\
+\midrule
+5   & 65 & 65 & 51,08 & 0,042 \\
+10  & 80 & 80 & 62,20 & 0,081 \\
+20  & 81 & 81 & 71,61 & 0,040 \\
+30  & 81 & 81 & 76,49 & 0,117 \\
+50  & 84 & 84 & 82,40 & 0,057 \\
+\textbf{80}  & \textbf{86} & \textbf{86} & \textbf{87,37} & \textbf{0,068} \\
+100 & 85 & 85 & 89,54 & 0,081 \\
+150 & 86 & 86 & 93,12 & 0,144 \\
+250 & 84 & 84 & 96,80 & 0,234 \\
+400 & 84 & 84 & 99,15 & 0,387 \\
+549 & 85 & 85 & 100,00 & 0,819 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.9\linewidth, height=6.5cm,
+  xmode=log, log basis x=10,
+  xlabel={$k$ (skala logaritmik)}, ylabel={Persen (\%)},
+  ymin=40, ymax=102,
+  xtick={5,10,20,50,80,150,250,549},
+  xticklabels={5,10,20,50,80,150,250,549},
+  legend pos=south east, grid=major, grid style={black!10},
+]
+\addplot[brand, thick, mark=*] coordinates {(5,65)(10,80)(20,81)(30,81)(50,84)(80,86)(100,85)(150,86)(250,84)(400,84)(549,85)};
+\addlegendentry{Akurasi \emph{validation}}
+\addplot[orange!80!black, thick, dashed, mark=square*] coordinates {(5,51.08)(10,62.20)(20,71.61)(30,76.49)(50,82.40)(80,87.37)(100,89.54)(150,93.12)(250,96.80)(400,99.15)(549,100)};
+\addlegendentry{$\eta(k)$}
+\end{axis}
+\end{tikzpicture}
+\caption{Akurasi \emph{validation} dan proporsi variansi $\eta(k)$ terhadap $k$}
+\label{fig:k}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.9\linewidth, height=5.5cm,
+  xlabel={$k$}, ylabel={Waktu per kueri (ms)},
+  ymin=0, grid=major, grid style={black!10},
+]
+\addplot[brand, thick, mark=*] coordinates {(5,0.042)(10,0.081)(20,0.040)(30,0.117)(50,0.057)(80,0.068)(100,0.081)(150,0.144)(250,0.234)(400,0.387)(549,0.819)};
+\end{axis}
+\end{tikzpicture}
+\caption{Waktu pengenalan per kueri terhadap $k$}
+\label{fig:waktu}
+\end{figure}
+
+\paragraph{Analisis.} Akurasi meningkat tajam dari 65\% ($k=5$) ke 80\% ($k=10$), lalu naik perlahan hingga mencapai puncak 86\% pada $k = 80$ dan $k = 150$. Setelah itu akurasi justru turun sedikit menjadi 84--85\%. Jadi, penggunaan lebih banyak \emph{eigenfaces} \textbf{tidak selalu} menghasilkan pengenalan yang lebih akurat. Komponen-komponen awal menangkap struktur wajah yang paling membedakan antarsubjek, sedangkan komponen dengan nilai singular kecil cenderung merepresentasikan derau, detail pencahayaan, dan variasi spesifik citra \emph{training}. Menambahkan komponen tersebut ikut memperbesar jarak akibat variasi yang tidak berkaitan dengan identitas. Sebaliknya, waktu pengenalan cenderung naik seiring $k$, terutama untuk $k \ge 150$, karena biaya proyeksi sebanding dengan $dk$ dan biaya pencarian jarak sebanding dengan $kN$. Untuk $k$ kecil, waktunya sangat singkat (di bawah 0,12 ms) sehingga fluktuasinya lebih dipengaruhi \emph{overhead} pemanggilan fungsi daripada $k$.
+
+Berdasarkan hasil ini, kami memilih $k = 80$ sebagai nilai bawaan. Nilai ini memberikan akurasi tertinggi dengan waktu pengenalan yang lebih kecil daripada $k = 150$, dan mempertahankan 87,37\% variansi.
+
+\section{Analisis Kesalahan Pengenalan}
+
+Pada $k = 80$, terdapat 14 dari 100 citra \emph{validation} yang salah dikenali (Tabel~\ref{tab:salah}).
+
+\begin{table}[H]
+\centering
+\caption{Citra \emph{validation} yang salah dikenali pada $k = 80$}
+\label{tab:salah}
+\begin{tabular}{llr@{\hspace{2.5em}}llr}
+\toprule
+\textbf{Citra} & \textbf{Prediksi} & \textbf{Jarak} & \textbf{Citra} & \textbf{Prediksi} & \textbf{Jarak} \\
+\midrule
+\texttt{s01\_15} & \texttt{s18} & 5,86 & \texttt{s21\_01} & \texttt{s10} & 9,02 \\
+\texttt{s02\_03} & \texttt{s39} & 5,55 & \texttt{s21\_04} & \texttt{s19} & 11,79 \\
+\texttt{s05\_04} & \texttt{s30} & 10,17 & \texttt{s23\_03} & \texttt{s14} & 6,56 \\
+\texttt{s07\_13} & \texttt{s01} & 4,85 & \texttt{s29\_11} & \texttt{s44} & 6,78 \\
+\texttt{s13\_14} & \texttt{s33} & 6,14 & \texttt{s32\_13} & \texttt{s04} & 5,12 \\
+\texttt{s16\_04} & \texttt{s09} & 5,50 & \texttt{s34\_06} & \texttt{s40} & 7,00 \\
+\texttt{s18\_03} & \texttt{s16} & 8,30 & \texttt{s50\_07} & \texttt{s27} & 5,24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Citra yang paling sulit dikenali adalah \texttt{s21\_04}, yang memiliki jarak terdekat terbesar di antara seluruh citra \emph{validation} (11,79) dan salah dikenali sebagai \texttt{s19} (Gambar~\ref{fig:kenali-salah}). Pada citra ini wajah tampak dari samping dengan kepala sedikit menunduk, sedangkan sebagian besar foto \emph{training} \texttt{s21} menghadap ke depan. Karena prapemrosesan hanya melakukan \emph{grayscale} dan \emph{resize} tanpa penyelarasan posisi mata atau normalisasi pencahayaan, perubahan pose menggeser letak fitur wajah pada grid piksel $64\times80$. \emph{Eigenfaces} bekerja secara linear pada nilai piksel per posisi, sehingga pergeseran tersebut mengubah koordinat proyeksi secara besar. Akibatnya, citra lebih dekat ke foto subjek lain yang kebetulan memiliki pose, latar, dan distribusi pencahayaan serupa daripada ke foto \texttt{s21} sendiri.
+
+\shot{kenali-salah}{Citra \emph{validation} tersulit, \texttt{s21\_04}, salah dikenali sebagai \texttt{s19}}
+
+Secara umum, kesalahan pengenalan disebabkan oleh:
+\begin{enumerate}
+  \item \textbf{Variasi pose dan sudut wajah}, seperti pada \texttt{s21\_04} dan \texttt{s05\_04};
+  \item \textbf{Variasi pencahayaan}, karena arah cahaya yang berbeda mengubah intensitas banyak piksel sekaligus dan \emph{eigenfaces} awal sangat peka terhadap pencahayaan;
+  \item \textbf{Variasi ekspresi}, misalnya mulut terbuka atau mata tertutup;
+  \item \textbf{Potongan yang tidak seragam}, karena \emph{dataset} versi \emph{cropped} tetap memuat variasi ukuran dan posisi kepala, latar, serta sebagian rambut dan pakaian.
+\end{enumerate}
+
+Keterbatasan program antara lain: (1) tidak ada deteksi atau penyelarasan wajah otomatis, sehingga hasil bergantung pada cara pengguna memotong foto; (2) tidak ada normalisasi pencahayaan; (3) pelatihan ulang selalu menghitung SVD penuh dari awal sehingga waktunya naik seiring bertambahnya citra (sekitar 8 detik untuk 550 citra dan 9,0 detik untuk 552 citra pada komputer pengujian); dan (4) subjek baru dengan sedikit foto atau kondisi foto yang berbeda jauh dari \emph{dataset} menghasilkan jarak besar.
+
+\section{Pengujian Galeri Eigenfaces}
+
+\shot{eigenfaces}{Halaman Eigenfaces: wajah rata-rata dari 550 foto \emph{training}}
+\shot{eigenfaces-2}{\emph{Eigenfaces} teratas, terurut berdasarkan nilai singular, beserta persentase variansinya}
+
+Lima nilai singular teratas adalah 128,29; 72,08; 51,79; 47,51; dan 44,41. Komponen pertama saja menjelaskan 29,43\% variansi. Secara visual, \emph{eigenfaces} pertama didominasi pola pencahayaan dari satu sisi dan bentuk kepala, sedangkan \emph{eigenfaces} berikutnya memuat detail seperti alis, mata, dan mulut. Setelah subjek baru ditambahkan, halaman ini menampilkan model baru (Gambar~\ref{fig:eigenfaces-baru}).
+
+\section{Pemilihan Threshold dan Pengujian Wajah Tidak Dikenal}
+\label{sec:threshold}
+
+Pemilihan ambang menggunakan dua kumpulan data:
+\begin{itemize}
+  \item \textbf{wajah dikenal}: 100 citra \emph{validation} (50 subjek terdaftar);
+  \item \textbf{wajah tidak dikenal}: citra identitas yang tidak ada pada data \emph{training}, disiapkan sendiri oleh kelompok dan dibagi menjadi kumpulan \emph{tuning} (15 citra dari 5 identitas, \texttt{data/unknown\_tune}) untuk memilih ambang, dan kumpulan uji (30 citra dari 10 identitas lain, \texttt{data/unknown\_test}) untuk menguji ambang terpilih. Citra ini tidak pernah ditambahkan ke \emph{dataset}.
+\end{itemize}
+
+Pada $k=80$, jarak terdekat wajah dikenal berada pada rentang 1,30--11,79 dengan median 4,98, sedangkan wajah tidak dikenal pada kumpulan \emph{tuning} berada pada rentang 9,48--25,73 dengan median 16,24. Persentil ke-95 jarak wajah dikenal adalah 8,02 dan persentil ke-97,5 adalah 8,73. Tabel~\ref{tab:tau} menunjukkan hasil pemindaian ambang pada kumpulan \emph{tuning} (skrip \texttt{test/pilih\_threshold.py}).
+
+\begin{table}[H]
+\centering
+\caption{Pemindaian ambang $\tau$ pada kumpulan \emph{tuning}}
+\label{tab:tau}
+\begin{tabular}{rrrr}
+\toprule
+$\tau$ & \textbf{TPR} (dikenal diterima) & \textbf{TNR} (asing ditolak) & \textbf{Rata-rata} \\
+\midrule
+8,0  & 0,94 & 1,00 & 0,970 \\
+8,5  & 0,97 & 1,00 & 0,985 \\
+\textbf{9,0}  & \textbf{0,97} & \textbf{1,00} & \textbf{0,985} \\
+9,5  & 0,98 & 0,93 & 0,957 \\
+10,0 & 0,98 & 0,93 & 0,957 \\
+10,5 & 0,99 & 0,93 & 0,962 \\
+11,0 & 0,99 & 0,80 & 0,895 \\
+12,0 & 1,00 & 0,73 & 0,867 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\tau = 9{,}0$ dipilih karena memberikan rata-rata TPR dan TNR tertinggi, menolak seluruh wajah asing pada kumpulan \emph{tuning}, dan masih berada di bawah jarak terkecil wajah asing (9,48) dengan selisih aman dari persentil ke-97,5 wajah dikenal. Di antara $\tau=8{,}5$ dan $\tau=9{,}0$ yang hasilnya sama, dipilih nilai yang lebih besar agar lebih toleran terhadap variasi pencahayaan pada wajah dikenal.
+
+Pengujian dengan ambang terpilih pada kumpulan uji (skrip \texttt{test/uji\_threshold.py}) menghasilkan:
+\begin{itemize}
+  \item \textbf{wajah dikenal}: 97 dari 100 diterima (TPR = 97\%);
+  \item \textbf{wajah tidak dikenal}: 30 dari 30 ditolak (tingkat penolakan 100\%), dengan jarak terkecil 10,14.
+\end{itemize}
+Tiga wajah dikenal yang ditolak adalah \texttt{s05\_04} (10,17), \texttt{s21\_01} (9,02), dan \texttt{s21\_04} (11,79). Menariknya, ketiga citra tersebut juga termasuk citra yang salah dikenali pada Tabel~\ref{tab:salah}. Artinya, \emph{threshold} tidak membuang hasil yang benar, tetapi menggantikan tiga jawaban salah dengan status ``belum dikenal''. Di antara 97 kueri yang diterima, 86 dikenali dengan benar.
+
+\shot{unknown-ditolak}{Wajah identitas yang belum terdaftar ditolak (jarak 13,85 $>$ 9,0)}
+\shot{unknown-diterima}{Wajah \emph{validation} subjek \texttt{s10} diterima (jarak 6,88 $\le$ 9,0)}
+
+Perlu dicatat bahwa nilai ambang bergantung pada ukuran citra, skala intensitas, nilai $k$, dan model yang digunakan, sehingga perlu dievaluasi ulang jika konfigurasi tersebut berubah. Mekanisme ini juga bukan jaminan bahwa masukan merupakan citra wajah.
+
+\section{Pengujian UI/UX dan Responsivitas}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.23\linewidth}\includegraphics[width=\linewidth]{m-beranda}\caption{Kenali}\end{subfigure}\hfill
+\begin{subfigure}{0.23\linewidth}\includegraphics[width=\linewidth]{m-galeri}\caption{Galeri}\end{subfigure}\hfill
+\begin{subfigure}{0.23\linewidth}\includegraphics[width=\linewidth]{m-tambah}\caption{Tambah Data}\end{subfigure}\hfill
+\begin{subfigure}{0.23\linewidth}\includegraphics[width=\linewidth]{m-eigen}\caption{Eigenfaces}\end{subfigure}
+\caption{Tampilan aplikasi pada layar ponsel (lebar 390 piksel)}
+\label{fig:mobile}
+\end{figure}
+
+\shot{teori}{Halaman Teori yang menjelaskan cara kerja Eigenfaces langkah demi langkah}
+\shot{kredit}{Kredit tim yang muncul ketika tombol kuning pada jendela pengenalan ditekan}
+
+\section{Ringkasan Hasil untuk Pertanyaan Analisis}
+
+\begin{enumerate}
+  \item \textbf{\emph{Mean-centering}.} Tanpa pemusatan, komponen pertama hasil SVD akan mengarah ke wajah rata-rata (rata-rata intensitas yang besar) alih-alih ke arah variasi antarwajah, sehingga satu komponen terbuang untuk informasi yang sama pada semua citra. Dengan pemusatan, $r = 549 = N-1$ dan seluruh komponen menyatakan variasi terhadap \emph{mean face}.
+  \item \textbf{Makna \emph{eigenfaces} dan nilai singular.} \emph{Eigenfaces} adalah kolom $U$ dari SVD matriks terpusat, yaitu pola perubahan terhadap wajah rata-rata. Nilai singular menyatakan seberapa besar variasi data pada arah tersebut ($\lambda_i=\sigma_i^2/N$). Program mengurutkan $\sigma_i$ menurun dan mempertahankan $k = 80$ komponen pertama (87,37\% variansi).
+  \item \textbf{Pengaruh $k$.} Akurasi naik dari 65\% ($k=5$) menjadi 86\% ($k=80$), lalu tidak naik lagi dan sedikit turun menjadi 84--85\% untuk $k\ge250$, sedangkan waktu pengenalan naik hingga 0,82 ms pada $k=549$. Lebih banyak \emph{eigenfaces} tidak selalu lebih akurat (Tabel~\ref{tab:k}).
+  \item \textbf{Pentingnya data \emph{validation}.} Menguji dengan citra \emph{training} selalu menghasilkan jarak 0 ke dirinya sendiri sehingga akurasinya 100\% dan tidak menggambarkan kemampuan generalisasi. Jika citra \emph{validation} ikut membentuk $\mu$ dan basis, informasi uji bocor ke model sehingga akurasi yang dilaporkan menjadi terlalu optimistis.
+  \item \textbf{Variasi pencahayaan, ekspresi, dan sudut.} Citra tersulit adalah \texttt{s21\_04} (jarak 11,79), yang salah dikenali karena perbedaan pose; analisisnya ada pada Subbab analisis kesalahan.
+  \item \textbf{Pembaruan model.} Penambahan citra mengubah $\mu$, sehingga $A$, SVD, $U_k$, dan $Z$ juga berubah. Program melatih ulang seluruh model dan mengganti model aktif secara utuh. Jika proyeksi lama dipertahankan dengan $\mu$ atau basis baru, kueri dan citra \emph{training} dinyatakan dalam sistem koordinat yang berbeda, sehingga jaraknya tidak bermakna dan hasil pengenalan menjadi salah.
+\end{enumerate}
+
+Jawaban lengkap pertanyaan analisis disampaikan dalam video demonstrasi.
+
+% ===== Penutup =====
+\chapter{Penutup}
+
+\section{Kesimpulan}
+
+Kelompok IniMukaSiapa berhasil membangun EigenTsar, aplikasi web pengenalan wajah berbasis \emph{Eigenfaces} dengan \emph{frontend} React dan TypeScript serta \emph{backend} FastAPI. Seluruh perhitungan nilai dan vektor eigen (rotasi Jacobi), SVD melalui matriks Gram, PCA, \emph{mean face}, \emph{mean-centering}, proyeksi, dan jarak Euclidean diimplementasikan sendiri; NumPy hanya dipakai untuk operasi dasar matriks. Aplikasi dapat menampilkan daftar subjek, mengenali wajah dari foto yang diunggah atau diambil dari kamera, serta menambahkan foto untuk subjek lama maupun baru dengan pembaruan model otomatis tanpa memulai ulang \emph{server}.
+
+Pada data \emph{validation}, program mencapai akurasi 86\% dengan $k = 80$ dan waktu pengenalan sekitar 0,07 ms per kueri. Eksperimen menunjukkan bahwa menambah jumlah \emph{eigenfaces} tidak selalu meningkatkan akurasi. Dengan \emph{threshold} $\tau = 9{,}0$, program menerima 97\% wajah dikenal dan menolak seluruh 30 wajah asing pada kumpulan uji. Seluruh fitur bonus juga dikerjakan, yaitu kontainerisasi dan \emph{deployment}, \emph{Beautiful UI/UX}, laporan \LaTeX, galeri \emph{eigenfaces}, dan \emph{threshold} untuk wajah tidak dikenal.
+
+\section{Saran}
+
+\subsection{Saran Pengembangan Program}
+\begin{enumerate}
+  \item Menambahkan deteksi dan penyelarasan wajah otomatis (misalnya berdasarkan posisi mata) agar hasil tidak bergantung pada cara pengguna memotong foto.
+  \item Menambahkan normalisasi pencahayaan, misalnya ekualisasi histogram, untuk mengurangi pengaruh arah cahaya.
+  \item Mempercepat pelatihan ulang dengan pembaruan SVD inkremental atau implementasi Jacobi yang divektorisasi, agar waktu pembaruan tetap singkat ketika \emph{dataset} bertambah besar.
+  \item Mencoba pencocokan terhadap rata-rata proyeksi per subjek atau $k$-tetangga terdekat dengan pemungutan suara sebagai perbandingan.
+  \item Menyesuaikan \emph{threshold} secara otomatis setiap kali model atau nilai $k$ berubah.
+\end{enumerate}
+
+\subsection{Saran untuk Asisten}
+Makasi para asisten Lab IRK yang udah ngasih keringanan perpanjang deadline, semoga nilainya pembaik :D 
+
+\section{Refleksi}
+
+\subsection*{Cynthia Winda Wijaya (13525066)}
+makasih algeo berkat ini aku taru cara bikin program yg bisa ngenalin wajah, makasih juga udh bikin begadang
+
+\subsection*{Khasya Nurul Amini (13525108)}
+makasih goatna and cynthigoat
+
+\subsection*{Ghina Emelia Yantes (13525119)}
+Saya jadi makin terlatih dalam menerapkan context switching, terima kasih Lab IRK (pls UAS be nice <3)
+
+% ===== Daftar Pustaka =====
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Daftar Pustaka}
+
+\bibitem{turk1991}
+M. Turk and A. Pentland, ``Eigenfaces for recognition,'' \emph{Journal of Cognitive Neuroscience}, vol. 3, no. 1, pp. 71--86, 1991, doi: 10.1162/jocn.1991.3.1.71.
+
+\bibitem{turk1991cvpr}
+M. A. Turk and A. P. Pentland, ``Face recognition using eigenfaces,'' in \emph{Proc. IEEE Computer Society Conf. Computer Vision and Pattern Recognition}, Maui, HI, USA, 1991, pp. 586--591, doi: 10.1109/CVPR.1991.139758.
+
+\bibitem{shlens}
+J. Shlens, ``A tutorial on principal component analysis,'' \emph{arXiv preprint arXiv:1404.1100}, Apr. 2014, doi: 10.48550/arXiv.1404.1100.
+
+\bibitem{jolliffe}
+I. T. Jolliffe and J. Cadima, ``Principal component analysis: A review and recent developments,'' \emph{Philosophical Transactions of the Royal Society A}, vol. 374, no. 2065, Art. no. 20150202, Apr. 2016, doi: 10.1098/rsta.2015.0202.
+
+\bibitem{roughgarden}
+T. Roughgarden and G. Valiant, ``Lecture \#9: The singular value decomposition (SVD) and low-rank matrix approximations,'' \emph{CS168: The Modern Algorithmic Toolbox}, Stanford University, Apr. 2024. [Online]. Available: \url{https://web.stanford.edu/class/cs168/l/l9.pdf}
+
+\bibitem{bindel}
+D. Bindel, ``Solvers for SEP and SVD,'' \emph{CS 6210: Matrix Computations}, Cornell University, Nov. 2025. [Online]. Available: \url{https://www.cs.cornell.edu/courses/cs6210/2025fa/lec/2025-11-05.html}
+
+\bibitem{golub}
+G. H. Golub and C. F. Van Loan, \emph{Matrix Computations}, 4th ed. Baltimore, MD, USA: Johns Hopkins Univ. Press, 2013.
+
+\bibitem{munir}
+R. Munir, ``Nilai eigen dan vektor eigen'' dan ``Singular value decomposition,'' Bahan Kuliah IF2123 Aljabar Linier dan Geometri, Institut Teknologi Bandung. [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/AljabarGeometri/}
+
+\bibitem{nefian}
+A. V. Nefian, ``Georgia Tech face database.'' [Online]. Available: \url{https://www.anefian.com/research/face_reco.htm}
+
+\bibitem{opencvcolor}
+OpenCV, ``Color conversions,'' \emph{OpenCV Documentation}, v4.13.0. [Online]. Available: \url{https://docs.opencv.org/4.13.0/de/d25/imgproc_color_conversions.html}
+
+\bibitem{opencvface}
+OpenCV, ``Face recognition with OpenCV,'' \emph{OpenCV Documentation}, v4.13.0. [Online]. Available: \url{https://docs.opencv.org/4.13.0/da/d60/tutorial_face_main.html}
+
+\bibitem{mdnhttp}
+MDN contributors, ``Overview of HTTP,'' \emph{MDN Web Docs}, Mozilla. [Online]. Available: \url{https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview}
+
+\bibitem{rfc8259}
+T. Bray, Ed., ``The JavaScript Object Notation (JSON) data interchange format,'' RFC 8259, Dec. 2017, doi: 10.17487/RFC8259.
+
+\bibitem{fastapi}
+S. Ramírez, ``FastAPI.'' [Online]. Available: \url{https://fastapi.tiangolo.com/}
+
+\bibitem{react}
+Meta Open Source, ``React.'' [Online]. Available: \url{https://react.dev/}
+
+\bibitem{docker}
+Docker Inc., ``Why use Compose?,'' \emph{Docker Docs}. [Online]. Available: \url{https://docs.docker.com/compose/intro/features-uses/}
+
+\bibitem{caddy}
+Caddy, ``Automatic HTTPS,'' \emph{Caddy Documentation}. [Online]. Available: \url{https://caddyserver.com/docs/automatic-https}
+
+\bibitem{spek}
+Laboratorium Ilmu dan Rekayasa Komputasi, ``Spesifikasi Tugas Besar II IF2123 Aljabar Linier dan Geometri: EigenTsar,'' Institut Teknologi Bandung, v1.0, Nov. 2026.
+
+\end{thebibliography}
+
+% ===== Lampiran =====
+\chapter*{Lampiran}
+\addcontentsline{toc}{chapter}{Lampiran}
+
+\begin{table}[H]
+\centering
+\caption{Tautan penting}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Repositori GitHub & \url{https://github.com/ghinayantes/algeo26-tb2-IniMukaSiapa} \\
+Video demonstrasi & \url{https://www.youtube.com/watch?v=jRuLfuaeCgc} \\
+Aplikasi (\emph{deployment}) & \url{https://inimukasiapa.duckdns.org} \\
+\emph{Dataset} & Georgia Tech Face Database (\emph{cropped}), dibagi oleh asisten \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ===== Deklarasi Penggunaan AI =====
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Format Deklarasi Penggunaan AI}
+\begingroup
+\setlength{\parindent}{0pt}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\small
+
+\vspace*{-1cm}
+\begin{center}
+  {\large\bfseries FORMAT DEKLARASI PENGGUNAAN AI\par}
+  {\large\bfseries SURAT PERNYATAAN PENGGUNAAN AI\par}
+\end{center}
+
+Dengan ini, \sout{saya}/kami*:\par
+\vspace{2pt}
+\hspace*{1em}\begin{tabular}{@{}l@{\hspace{1.5em}}l@{\hspace{0.8em}}>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}
+  Nama/NIM             & : & Cynthia Winda Wijaya/13525066 \\
+                       &   & Khasya Nurul Amini/13525108 \\
+                       &   & Ghina Emelia Yantes/13525119 \\
+  Fakultas/Sekolah     & : & Sekolah Teknik Elektro dan Informatika \\
+  Kode Mata Kuliah     & : & IF2123 \\
+  Nama Mata Kuliah     & : & Aljabar Linier dan Geometri \\
+  Judul Tugas/Proposal & : & EigenTsar: Sistem Keamanan Biometrik dengan Pengenalan Wajah dan Pembaruan Dataset Dinamis Berbasis PCA-SVD \\
+\end{tabular}
+
+\vspace{8pt}
+Menyatakan bahwa \sout{saya}/kami* menggunakan/\sout{tidak menggunakan}* AI dalam pengerjaan maupun penyusunan luaran tugas pada mata kuliah yang tertulis di atas.
+
+\vspace{8pt}
+Jika Ya, maka alat AI/kecerdasan buatan yang digunakan adalah:
+
+\vspace{6pt}
+{\renewcommand{\arraystretch}{1.15}%
+\begin{tabularx}{\linewidth}{|X|>{\centering\arraybackslash}m{2.6cm}|>{\centering\arraybackslash}m{2.6cm}|}
+\hline
+\multicolumn{1}{|c|}{\textbf{Lingkup Pekerjaan}} & \textbf{Digunakan?} & \textbf{Tingkat Penggunaan} \\
+\hline
+\textbf{Pemeriksaan Ejaan:} menggunakan \emph{tools} seperti Grammarly, Paperpal, Deepl, Quillbot, Grammarbot, LanguageTool, ProWritingAid, ChatGPT, Google Gemini, atau sejenisnya.
+  & Ya/\sout{Tidak}* & \emph{AI-assisted idea generation and structuring} \\
+\hline
+\textbf{Pembuatan Teks:} menggunakan \emph{tools} seperti ChatGPT, Gemini, Paperpal, Copilot, GrammarlyGO, WordAI, WriteSonic, Jasper, Jenni AI, atau sejenisnya.
+  & Ya/\sout{Tidak}* & \emph{AI-assisted idea generation and structuring} \\
+\hline
+\textbf{Bantuan Diskusi dalam Penyusunan Konten:} menggunakan \emph{tools} seperti ChatGPT, Gemini, Copilot, Perplexity, Jenni AI, Zoom-Companion, atau sejenisnya.
+  & Ya/\sout{Tidak}* & \emph{AI-assisted idea generation and structuring} \\
+\hline
+\textbf{Pembuatan Gambar, Video, dan/atau Grafik:} menggunakan \emph{tools} seperti Craiyon, DALL-E, Midjourney, Stable Diffusion, Microsoft Designer, Gemini, Canva AI, atau sejenisnya.
+  & Ya/\sout{Tidak}* & \emph{AI-assisted idea generation and structuring} \\
+\hline
+\textbf{Lainnya, Jelaskan:}\newline\rule{0pt}{1.6em}
+  & & \\
+\hline
+\end{tabularx}}
+
+\vspace{8pt}
+\sout{Saya}/Kami* juga menyatakan bahwa setiap penggunaan AI/kecerdasan buatan yang dilakukan pada mata kuliah tersebut telah dinyatakan di dalam surat ini.
+
+\vspace{6pt}
+\hfill Bandung, 29 November 2026\par
+\vspace{6pt}
+\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+  \includegraphics[height=1.5cm,width=0.9\linewidth,keepaspectratio,trim=261 381 329 529,clip]{ttd/ttd-cynthia.png}
+  & \includegraphics[height=1.5cm,width=0.9\linewidth,keepaspectratio,trim=64 33 73 6,clip]{ttd/ttd-ami.png}
+  & \includegraphics[height=1.5cm,width=0.9\linewidth,keepaspectratio,trim=325 69 301 28,clip]{ttd/ttd-ghina.png} \\
+  Cynthia Winda Wijaya & Khasya Nurul Amini & Ghina Emelia Yantes \\
+  13525066 & 13525108 & 13525119 \\
+\end{tabularx}
+
+\vspace{6pt}
+{\small *Coret yang tidak perlu.\par}
+\endgroup
+
+\end{document}
