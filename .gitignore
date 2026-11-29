@@ -8,3 +8,4 @@ src/backend/data/cache/
 src/backend/data/.upload_*/
 src/backend/data/.trash_*/
 src/backend/data/added/
+/docs/ttd
