@@ -16,7 +16,7 @@ Pengenalan wajah berbasis Eigenfaces dengan PCA dan SVD yang diimplementasikan s
 ![Nginx](https://img.shields.io/badge/Nginx-18181B?style=for-the-badge&logo=nginx&logoColor=009639)
 ![Azure](https://img.shields.io/badge/Azure-18181B?style=for-the-badge&logo=microsoftazure&logoColor=0078D4)
 
-[Aplikasi](https://inimukasiapa.duckdns.org) • [Laporan](docs/IniMukaSiapa.pdf) • Video demonstrasi
+[Aplikasi](https://inimukasiapa.duckdns.org) • [Laporan](docs/IniMukaSiapa.pdf) • [Video demonstrasi](https://www.youtube.com/watch?v=jRuLfuaeCgc)
 
 </div>
 
@@ -150,6 +150,7 @@ Folder `src/backend/data/` dipasang ke container sehingga data tetap tersimpan w
 
 - Aplikasi: https://inimukasiapa.duckdns.org
 - Repositori: https://github.com/ghinayantes/algeo26-tb2-IniMukaSiapa
+- Video Demonstrasi: https://www.youtube.com/watch?v=jRuLfuaeCgc
 - Dataset Training: [Georgia Tech Face Database](https://www.anefian.com/research/face_reco.htm)
 
 ## Lisensi
